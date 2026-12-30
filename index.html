@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CanQuest — Worldwide Drink Checklist &amp; Flavor Log</title>
+  <meta name="description" content="Track every flavor of Monster, Red Bull, Celsius, Rockstar, Tango, Mother and more as you travel." />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CanQuest" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --card: #111a2e;
+      --border: #23304a;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #10b981;
+      --primary-foreground: #052e16;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --link: #34d399;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #f43f5e;
+      --chart-2: #f59e0b;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f4f7fb;
+        --card: #ffffff;
+        --border: #dbe3ee;
+        --foreground: #0f172a;
+        --muted-foreground: #475569;
+        --placeholder: #94a3b8;
+        --primary: #059669;
+        --primary-foreground: #ffffff;
+        --secondary: #eef2f7;
+        --secondary-foreground: #0f172a;
+        --link: #059669;
+        --success: #16a34a;
+        --warning: #d97706;
+        --error: #e11d48;
+        --chart-2: #f59e0b;
+      }
+    }
+    header {
+      padding-top: env(safe-area-inset-top);
+    }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0.4; }
+      60% { transform: scale(1.12); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeSlideUp 220ms ease-out; }
+
+    .can-stage {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drink-card:hover .can-stage {
+      transform: translateY(-4px) scale(1.04) rotate(-1.5deg);
+    }
+    .drink-card.tried-card {
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--success) 38%, transparent);
+    }
+    .toast-enter {
+      animation: fadeSlideUp 200ms ease-out;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      opacity: 0.7;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+
+  <!-- Sticky Top App Bar -->
+  <header class="sticky top-0 z-30 bg-[var(--background)]/95 backdrop-blur-md border-b border-[var(--border)]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-[var(--border)] bg-[var(--card)] shadow-sm">
+            <svg width="20" height="24" viewBox="0 0 20 24" fill="none" aria-hidden="true">
+              <rect x="3" y="2.5" width="14" height="19" rx="3" fill="var(--primary)" fill-opacity="0.18" stroke="var(--primary)" stroke-width="1.6"/>
+              <path d="M5.5 2.5C6.8 1.5 13.2 1.5 14.5 2.5" stroke="var(--primary)" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M11 7.5L7.5 13H10L9 16.5L12.5 11H10L11 7.5Z" fill="var(--primary)"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight truncate">CanQuest</h1>
+            <p class="text-xs text-[var(--muted-foreground)] leading-tight truncate" id="headerSubtitle">Worldwide travel drinks &amp; flavor log</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnInstallApp" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Install</span>
+          </button>
+          <button id="btnOpenAdd" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-[0.98] transition cursor-pointer shrink-0">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M7 2.5V11.5M2.5 7H11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span class="hidden sm:inline">Add Drink</span>
+          <span class="sm:hidden">Add</span>
+        </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs + Progress -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <nav class="flex items-center gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-x-auto no-scrollbar max-w-full" aria-label="Views">
+          <button type="button" data-view="catalog" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">All Drinks</button>
+          <button type="button" data-view="wishlist" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">Wishlist <span id="navWishlistCount" class="ml-1 opacity-75">0</span></button>
+          <button type="button" data-view="passport" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer">Stats &amp; Passport</button>
+        </nav>
+
+        <div class="flex items-center gap-3 text-xs min-w-0">
+          <div class="flex items-center gap-2">
+            <div class="w-24 sm:w-32 h-2 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+              <div id="headerProgressBar" class="h-full rounded-full bg-[var(--success)] transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <span id="headerProgressText" class="font-semibold tabular-nums whitespace-nowrap">0 / 0 tried</span>
+          </div>
+          <span id="headerCountriesPill" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-medium whitespace-nowrap">0 countries</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 pb-16">
+
+    <!-- Catalog & Wishlist View -->
+    <section id="viewCatalog" class="space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1 min-w-0">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <input id="searchInput" type="search" placeholder="Search 200+ flavors, sub-lines, or countries..." class="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40 transition" />
+          </div>
+
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+            <select id="statusFilter" aria-label="Filter by status" class="px-3 py-2 rounded-xl text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40 cursor-pointer">
+              <option value="all">All Status</option>
+              <option value="untried">Not Tried Yet</option>
+              <option value="tried">Tried</option>
+              <option value="withphoto">With My Photo</option>
+              <option value="sugarfree">Sugar-Free</option>
+              <option value="custom">My Custom Cans</option>
+            </select>
+            <select id="sortFilter" aria-label="Sort drinks" class="px-3 py-2 rounded-xl text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40 cursor-pointer">
+              <option value="brand">Sort: Brand</option>
+              <option value="untried">Sort: Untried First</option>
+              <option value="rating">Sort: Highest Rated</option>
+              <option value="recent">Sort: Recently Tried</option>
+              <option value="name">Sort: A – Z</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Brand Filter Pills -->
+        <div id="brandStrip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 px-1">
+        <p id="resultsCount" class="text-xs text-[var(--muted-foreground)] font-medium">Showing 0 drinks</p>
+        <button id="btnClearFilters" type="button" class="hidden text-xs font-semibold text-[var(--link)] hover:underline cursor-pointer">Clear filters</button>
+      </div>
+
+      <div id="drinkGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"></div>
+
+      <div id="emptyState" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-10 text-center space-y-3">
+        <div class="text-3xl" aria-hidden="true">🥤</div>
+        <h2 class="text-base font-bold">No drinks match that yet</h2>
+        <p class="text-xs text-[var(--muted-foreground)] max-w-sm mx-auto">Try clearing your filters, or add a rare travel find yourself with your own photo or custom can color!</p>
+        <div class="flex items-center justify-center gap-2 pt-1">
+          <button id="btnEmptyClear" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">Reset Filters</button>
+          <button id="btnEmptyAdd" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">+ Add Custom Drink</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats & Passport View -->
+    <section id="viewPassport" class="hidden space-y-5 fade-up">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-1">
+          <p class="text-xs text-[var(--muted-foreground)] font-medium">Cans Ticked Off</p>
+          <p id="statTried" class="text-2xl font-bold tabular-nums">0</p>
+          <p id="statPercent" class="text-xs text-[var(--success)] font-semibold">0% of catalog</p>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-1">
+          <p class="text-xs text-[var(--muted-foreground)] font-medium">Average Rating</p>
+          <p id="statAvgRating" class="text-2xl font-bold tabular-nums">—</p>
+          <p id="statRatedCount" class="text-xs text-[var(--muted-foreground)]">0 rated</p>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-1">
+          <p class="text-xs text-[var(--muted-foreground)] font-medium">Countries Logged</p>
+          <p id="statCountries" class="text-2xl font-bold tabular-nums">0</p>
+          <p id="statTopCountry" class="text-xs text-[var(--muted-foreground)] truncate">Log a country!</p>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-1">
+          <p class="text-xs text-[var(--muted-foreground)] font-medium">Photos Added</p>
+          <p id="statPhotos" class="text-2xl font-bold tabular-nums">0</p>
+          <p id="statTopBrandSub" class="text-xs text-[var(--muted-foreground)] truncate">Snap cans as you go</p>
+        </div>
+      </div>
+
+      <!-- Fun Graphs Grid (Row 1) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Monthly Cans Chart -->
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">Cans Tried Over Time</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Last 6 months of logged finds</p>
+            </div>
+            <span id="monthPeakBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">0 total</span>
+          </div>
+          <div id="monthlyChart" class="w-full h-44 flex items-end gap-2 sm:gap-4 pt-6 pb-1 px-1"></div>
+        </div>
+
+        <!-- Sugar-Free vs Regular Donut -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold">Sugar-Free vs Regular</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Balance of your tried cans</p>
+          </div>
+          <div id="sugarDonut" class="flex items-center justify-center py-2"></div>
+          <div class="flex items-center justify-center gap-4 text-xs" id="sugarLegend"></div>
+        </div>
+      </div>
+
+      <!-- Fun Graphs Grid (Row 2) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Rating Distribution -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold">Rating Breakdown</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">How you scored the drinks you tried</p>
+          </div>
+          <div id="ratingChart" class="space-y-2.5 pt-1"></div>
+        </div>
+
+        <!-- Top Countries Leaderboard -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold">Top Countries Leaderboard</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Where you've discovered the most flavors</p>
+          </div>
+          <div id="countryChart" class="space-y-2.5 pt-1"></div>
+        </div>
+      </div>
+
+      <!-- Achievements / Badges -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">Collector Badges</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Unlock milestones as you explore</p>
+          </div>
+          <span id="badgeCountText" class="text-xs font-semibold text-[var(--muted-foreground)]">0 / 8 unlocked</span>
+        </div>
+        <div id="badgesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- Brand Progress & Backup -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+          <h2 class="text-sm font-bold">Brand Completion</h2>
+          <div id="brandProgressList" class="space-y-3"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <h2 class="text-sm font-bold">Country Stamp Book</h2>
+            <div id="countryBadges" class="flex flex-wrap gap-1.5">
+              <p class="text-xs text-[var(--muted-foreground)]">Log a country when you try a drink to collect stamps here.</p>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-[var(--border)] space-y-2">
+            <p class="text-xs font-semibold">Backup your log</p>
+            <p class="text-xs text-[var(--muted-foreground)]">Logs save automatically locally (and photos save in IndexedDB on this device). Export a JSON copy of your log anytime.</p>
+            <div class="flex items-center gap-2 pt-1">
+              <button id="btnExport" type="button" class="flex-1 px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 cursor-pointer">Export JSON</button>
+              <label class="flex-1 text-center px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--card)] cursor-pointer">
+                Import JSON
+                <input id="inputImport" type="file" accept="application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Log -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">Recent Tasting Log</h2>
+          <span id="logTotalBadge" class="text-xs text-[var(--muted-foreground)] font-medium">0 entries</span>
+        </div>
+        <div id="recentLogList" class="divide-y divide-[var(--border)]"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Drink Detail / Log Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalDrinkName">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl fade-up">
+      <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 bg-[var(--card)]/95 backdrop-blur border-b border-[var(--border)]">
+        <span id="modalBrandBadge" class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Brand</span>
+        <button id="btnCloseDetail" type="button" aria-label="Close" class="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-80 cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 3L11 11M11 3L3 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <!-- Hero Can / User Photo + Info -->
+        <div class="flex items-start gap-4">
+          <div class="flex flex-col items-center gap-2 shrink-0">
+            <div id="modalCanContainer" class="relative w-28 h-40 flex items-center justify-center rounded-2xl bg-[var(--background)] border border-[var(--border)] overflow-hidden p-1.5"></div>
+            <div class="flex items-center gap-1.5">
+              <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer transition">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M2.5 5.5A1.5 1.5 0 014 4h1.1l.9-1.5h4l.9 1.5H12a1.5 1.5 0 011.5 1.5v6A1.5 1.5 0 0112 13H4a1.5 1.5 0 01-1.5-1.5v-6z" stroke="currentColor" stroke-width="1.4"/>
+                  <circle cx="8" cy="8.4" r="2.3" stroke="currentColor" stroke-width="1.4"/>
+                </svg>
+                <span id="photoUploadLabel">Photo</span>
+                <input id="modalPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <button id="btnRemovePhoto" type="button" title="Remove photo" aria-label="Remove photo" class="hidden px-2 py-1 rounded-lg text-xs font-semibold bg-[var(--error)]/10 text-[var(--error)] border border-[var(--error)]/30 hover:opacity-80 cursor-pointer">✕</button>
+            </div>
+          </div>
+
+          <div class="min-w-0 flex-1 space-y-2">
+            <div>
+              <h2 id="modalDrinkName" class="text-xl font-bold leading-tight">Drink Name</h2>
+              <p id="modalFlavorDesc" class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed"></p>
+            </div>
+            <div id="modalTags" class="flex flex-wrap gap-1.5"></div>
+            <div class="flex items-center gap-2 pt-1">
+              <button id="modalToggleTried" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer"></button>
+              <button id="modalToggleWish" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer" title="Toggle Wishlist">
+                <span id="modalWishIcon">♡</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Travel Log Form -->
+        <form id="logForm" class="space-y-4 pt-3 border-t border-[var(--border)]">
+          <!-- Rating -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold">Your Rating</label>
+            <div class="flex items-center gap-1" id="starRow">
+              <button type="button" data-star="1" class="star-btn text-2xl leading-none p-1 rounded-lg hover:scale-110 transition cursor-pointer" aria-label="1 star">★</button>
+              <button type="button" data-star="2" class="star-btn text-2xl leading-none p-1 rounded-lg hover:scale-110 transition cursor-pointer" aria-label="2 stars">★</button>
+              <button type="button" data-star="3" class="star-btn text-2xl leading-none p-1 rounded-lg hover:scale-110 transition cursor-pointer" aria-label="3 stars">★</button>
+              <button type="button" data-star="4" class="star-btn text-2xl leading-none p-1 rounded-lg hover:scale-110 transition cursor-pointer" aria-label="4 stars">★</button>
+              <button type="button" data-star="5" class="star-btn text-2xl leading-none p-1 rounded-lg hover:scale-110 transition cursor-pointer" aria-label="5 stars">★</button>
+              <span id="starLabel" class="ml-2 text-xs text-[var(--muted-foreground)] font-medium">Tap to rate</span>
+            </div>
+          </div>
+
+          <!-- Country + Date -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label for="logLocation" class="block text-xs font-semibold">Country</label>
+              <input id="logLocation" list="countryOptions" type="text" placeholder="e.g. Japan" class="w-full px-3 py-2 rounded-xl text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+              <datalist id="countryOptions">
+                <option value="Malaysia"></option>
+                <option value="Singapore"></option>
+                <option value="Thailand"></option>
+                <option value="Japan"></option>
+                <option value="South Korea"></option>
+                <option value="Australia"></option>
+                <option value="New Zealand"></option>
+                <option value="UK"></option>
+                <option value="USA"></option>
+                <option value="Canada"></option>
+                <option value="Germany"></option>
+                <option value="France"></option>
+                <option value="Spain"></option>
+                <option value="Italy"></option>
+                <option value="Netherlands"></option>
+                <option value="Sweden"></option>
+                <option value="Indonesia"></option>
+                <option value="Vietnam"></option>
+                <option value="Taiwan"></option>
+                <option value="Hong Kong"></option>
+                <option value="UAE"></option>
+                <option value="Brazil"></option>
+                <option value="Mexico"></option>
+                <option value="Ireland"></option>
+                <option value="Poland"></option>
+                <option value="Austria"></option>
+                <option value="Switzerland"></option>
+                <option value="Philippines"></option>
+                <option value="India"></option>
+              </datalist>
+            </div>
+            <div class="space-y-1.5">
+              <label for="logDate" class="block text-xs font-semibold">Date Tried</label>
+              <input id="logDate" type="date" class="w-full px-3 py-2 rounded-xl text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+            </div>
+          </div>
+
+          <!-- Quick Country Chips -->
+          <div class="flex flex-wrap gap-1.5" id="quickCountryChips">
+            <button type="button" data-loc="Malaysia" class="loc-chip px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Malaysia</button>
+            <button type="button" data-loc="Singapore" class="loc-chip px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Singapore</button>
+            <button type="button" data-loc="Thailand" class="loc-chip px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Thailand</button>
+            <button type="button" data-loc="Japan" class="loc-chip px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Japan</button>
+            <button type="button" data-loc="Australia" class="loc-chip px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Australia</button>
+            <button type="button" data-loc="UK" class="loc-chip px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">UK</button>
+            <button type="button" data-loc="USA" class="loc-chip px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">USA</button>
+            <button type="button" data-loc="Germany" class="loc-chip px-2 py-1 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Germany</button>
+          </div>
+
+          <!-- Notes -->
+          <div class="space-y-1.5">
+            <label for="logNotes" class="block text-xs font-semibold">Tasting Notes</label>
+            <textarea id="logNotes" rows="3" placeholder="What did it taste like? Would you buy it again?" class="w-full px-3 py-2 rounded-xl text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40 resize-none"></textarea>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="btnDeleteCustom" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-[var(--error)] hover:bg-[var(--error)]/10 cursor-pointer">Delete Custom</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button id="btnClearLog" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Reset Entry</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Save Log</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Custom Drink Modal -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl fade-up">
+      <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 bg-[var(--card)]/95 backdrop-blur border-b border-[var(--border)]">
+        <h2 id="addModalTitle" class="text-sm font-bold">Add a Travel Find</h2>
+        <button id="btnCloseAdd" type="button" aria-label="Close" class="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-80 cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 3L11 11M11 3L3 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <form id="addForm" class="p-5 space-y-4">
+        <div class="flex items-center gap-4 p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)]">
+          <div id="addCanPreview" class="w-20 h-28 shrink-0 flex items-center justify-center rounded-xl overflow-hidden"></div>
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]" id="previewBrandText">Custom Brand</p>
+            <p class="text-sm font-bold leading-tight truncate" id="previewNameText">Mystery Flavor</p>
+            <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer transition">
+              <span>📷 Upload photo</span>
+              <input id="addPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="addBrand" class="block text-xs font-semibold">Brand</label>
+            <input id="addBrand" list="brandOptions" required placeholder="e.g. Monster" class="w-full px-3 py-2 rounded-xl text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+            <datalist id="brandOptions">
+              <option value="Monster"></option>
+              <option value="Red Bull"></option>
+              <option value="Celsius"></option>
+              <option value="Rockstar"></option>
+              <option value="Tango"></option>
+              <option value="Mother"></option>
+              <option value="V Energy"></option>
+              <option value="Ghost"></option>
+              <option value="Lucozade"></option>
+              <option value="Prime"></option>
+            </datalist>
+          </div>
+          <div class="space-y-1">
+            <label for="addRegion" class="block text-xs font-semibold">Country / Region</label>
+            <input id="addRegion" list="countryOptions" placeholder="e.g. Malaysia" class="w-full px-3 py-2 rounded-xl text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label for="addName" class="block text-xs font-semibold">Flavor Name</label>
+          <input id="addName" required placeholder="e.g. Ultra Yuzu Dream" class="w-full px-3 py-2 rounded-xl text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="addDesc" class="block text-xs font-semibold">Flavor Description</label>
+          <input id="addDesc" placeholder="e.g. Crisp yuzu citrus with sweet finish" class="w-full px-3 py-2 rounded-xl text-sm bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 items-end">
+          <div class="space-y-1">
+            <label for="addColor1" class="block text-xs font-semibold">Can Color</label>
+            <input id="addColor1" type="color" value="#10b981" class="w-full h-10 rounded-xl bg-[var(--background)] border border-[var(--border)] cursor-pointer p-1" />
+          </div>
+          <div class="space-y-1">
+            <label for="addColor2" class="block text-xs font-semibold">Accent</label>
+            <input id="addColor2" type="color" value="#fef08a" class="w-full h-10 rounded-xl bg-[var(--background)] border border-[var(--border)] cursor-pointer p-1" />
+          </div>
+          <div class="space-y-1">
+            <label for="addIcon" class="block text-xs font-semibold">Icon</label>
+            <select id="addIcon" class="w-full h-10 px-2 rounded-xl text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] cursor-pointer">
+              <option value="bolt">Bolt</option>
+              <option value="citrus">Citrus</option>
+              <option value="berry">Berry</option>
+              <option value="tropical">Tropical</option>
+              <option value="ice">Frost</option>
+              <option value="flame">Flame</option>
+              <option value="star">Star</option>
+              <option value="apple">Apple</option>
+              <option value="cherry">Cherry</option>
+              <option value="heart">Heart</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 pt-1">
+          <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+            <input id="addSugarFree" type="checkbox" class="rounded accent-[var(--primary)]" />
+            Sugar-Free
+          </label>
+          <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+            <input id="addMarkTried" type="checkbox" checked class="rounded accent-[var(--success)]" />
+            Mark as tried now
+          </label>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button id="btnCancelAdd" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">Add to Checklist</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Install Help Modal (iOS / Desktop fallback) -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl fade-up">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold">Install CanQuest on Your Phone</h2>
+        <button id="btnCloseInstall" type="button" aria-label="Close" class="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--background)] border border-[var(--border)] cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-xs text-[var(--muted-foreground)] leading-relaxed">
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <p class="font-bold text-[var(--foreground)]">iPhone / iPad (Safari)</p>
+          <p>1. Tap the <strong>Share</strong> button (square with arrow ↑) at the bottom of Safari.</p>
+          <p>2. Scroll down and tap <strong>Add to Home Screen</strong>.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <p class="font-bold text-[var(--foreground)]">Android (Chrome)</p>
+          <p>1. Tap the <strong>⋮ menu</strong> in the top-right corner.</p>
+          <p>2. Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+        </div>
+      </div>
+      <button id="btnOkInstall" type="button" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Got it!</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-xl pointer-events-none toast-enter"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'canquest_state_v1';
+      const PHOTO_DB_NAME = 'canquest_photos_v1';
+      const PHOTO_STORE = 'photos';
+
+      const BRAND_META = {
+        'Monster':  { dot: '#76ff03' },
+        'Red Bull': { dot: '#2563eb' },
+        'Celsius':  { dot: '#f97316' },
+        'Rockstar': { dot: '#facc15' },
+        'Tango':    { dot: '#fb923c' },
+        'Mother':   { dot: '#ef4444' },
+        'V Energy': { dot: '#22c55e' },
+        'Ghost':    { dot: '#06b6d4' },
+        'Lucozade': { dot: '#f59e0b' },
+        'Prime':    { dot: '#ec4899' },
+        'Other':    { dot: '#94a3b8' },
+      };
+
+      // Comprehensive worldwide flavor catalog:
+      // [id, brand, name, desc, region, c1, c2, textCol, icon, sugarFree, size, category, style]
+      const BUILT_IN_DATA = [
+        // ──────────────────────── MONSTER ENERGY (64) ────────────────────────
+        // Core & Fan Favorites
+        ['mon-orig', 'Monster', 'Original Green', 'Classic sweet & tart green energy bite', 'Global', '#111827', '#84cc16', '#a3e635', 'claw', false, '500ml', 'Energy', 'dark'],
+        ['mon-zero', 'Monster', 'Zero Sugar (Green)', 'Original Monster taste with zero sugar', 'Global', '#09090b', '#22c55e', '#4ade80', 'claw', true, '500ml', 'Energy', 'dark'],
+        ['mon-locarb', 'Monster', 'Lo-Carb', 'Lighter original flavor in iconic blue claw can', 'US / Global', '#111827', '#0ea5e9', '#38bdf8', 'claw', true, '473ml', 'Energy', 'dark'],
+        ['mon-abszero', 'Monster', 'Absolutely Zero', 'Zero calorie crisp original blend', 'UK / EU / Global', '#0f172a', '#60a5fa', '#93c5fd', 'claw', true, '500ml', 'Energy', 'dark'],
+        ['mon-import', 'Monster', 'Super-Premium Import', 'Smoother Euro-formula original with resealable lid', 'US / Import', '#18181b', '#a3e635', '#d9f99d', 'claw', false, '550ml', 'Energy', 'dark'],
+        ['mon-assault', 'Monster', 'Assault', 'Bold bourbon-cola style spiced energy', 'Global', '#7f1d1d', '#18181b', '#fca5a5', 'flame', false, '500ml', 'Energy', 'dark'],
+        ['mon-lewis', 'Monster', 'Lewis Hamilton Zero', 'Stone fruit peach & nectarine', 'UK / EU', '#1e40af', '#ec4899', '#f8fafc', 'star', true, '500ml', 'Energy', 'dark'],
+        ['mon-lh44', 'Monster', 'LH44 (Original Red)', 'Classic sweet tart red racer edition', 'EU / UK', '#991b1b', '#facc15', '#fef2f2', 'star', false, '500ml', 'Energy', 'dark'],
+        ['mon-lando', 'Monster', 'Lando Norris Edition', 'Bold citrus-melon special racer edition', 'UK / US / EU', '#0f172a', '#bef264', '#ecfccb', 'star', true, '500ml', 'Energy', 'dark'],
+        ['mon-doctor', 'Monster', 'The Doctor (VR46)', 'Crisp bright Sicilian citrus soda', 'UK / EU / MY', '#facc15', '#1d4ed8', '#0f172a', 'citrus', false, '500ml', 'Energy', 'vibrant'],
+        ['mon-eblue', 'Monster', 'Electric Blue', 'Electrifying tangy blue citrus burst', 'US', '#0369a1', '#38bdf8', '#f0f9ff', 'bolt', false, '473ml', 'Energy', 'vibrant'],
+        ['mon-odream', 'Monster', 'Orange Dreamsicle', 'Smooth creamy orange & vanilla pop', 'US / UK', '#f97316', '#ffedd5', '#431407', 'citrus', false, '473ml', 'Energy', 'vibrant'],
+        ['mon-vshot', 'Monster', 'Vanilla Shot', 'Rich smooth sweet vanilla cream boost', 'US', '#78350f', '#fde68a', '#fefce8', 'star', false, '473ml', 'Energy', 'dark'],
+        ['mon-vshot-z', 'Monster', 'Zero Sugar Vanilla Shot', 'Creamy vanilla energy without the sugar', 'US', '#451a03', '#fcd34d', '#fefce8', 'star', true, '473ml', 'Energy', 'dark'],
+        ['mon-sshot', 'Monster', 'Strawberry Shot', 'Sweet punchy ripe strawberry flavor', 'US', '#be123c', '#fda4af', '#fff1f2', 'heart', false, '473ml', 'Energy', 'vibrant'],
+        ['mon-sshot-z', 'Monster', 'Zero Sugar Strawberry Shot', 'Zero-sugar bright strawberry energy', 'US', '#9f1239', '#fecdd3', '#fff1f2', 'heart', true, '473ml', 'Energy', 'vibrant'],
+        ['mon-cubalibre', 'Monster', 'Cuba Libre (Japan)', 'Crisp lime-cola soda energy exclusive', 'Japan', '#7f1d1d', '#fde047', '#fef2f2', 'citrus', false, '355ml', 'Energy', 'dark'],
+        ['mon-supercola', 'Monster', 'Super Cola (Japan)', 'Japanese spicy bold cola energy', 'Japan', '#18181b', '#ef4444', '#fca5a5', 'flame', false, '355ml', 'Energy', 'dark'],
+        ['mon-m3', 'Monster', 'M3 Super Concentrate', 'Concentrated original green bottle', 'Japan / US', '#111827', '#84cc16', '#d9f99d', 'claw', false, '150ml', 'Energy', 'dark'],
+
+        // Zero Ultra Line
+        ['mon-zero-ultra', 'Monster', 'Zero Ultra', 'Crisp white citrus-grapefruit refresher', 'Global', '#f8fafc', '#cbd5e1', '#334155', 'ice', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-paradise', 'Monster', 'Ultra Paradise', 'Kiwi, lime & hint of cucumber', 'Global', '#22c55e', '#d9f99d', '#052e16', 'tropical', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-sunrise', 'Monster', 'Ultra Sunrise', 'Light zesty sparkling orange', 'US / Global', '#f97316', '#fde047', '#431407', 'citrus', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-violet', 'Monster', 'Ultra Violet', 'Fizzy sweet grape & mixed citrus', 'Global', '#7c3aed', '#e9d5ff', '#f5f3ff', 'berry', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-rosa', 'Monster', 'Ultra Rosa', 'Floral pink grapefruit & berry', 'Global', '#f472b6', '#fbcfe8', '#500724', 'flower', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-fiesta', 'Monster', 'Ultra Fiesta Mango', 'Zero-sugar juicy tropical mango', 'Global', '#06b6d4', '#fb923c', '#ecfeff', 'mango', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-straw', 'Monster', 'Ultra Strawberry Dreams', 'Creamy light strawberry candy', 'US / UK / Global', '#fb7185', '#ffe4e6', '#4c0519', 'heart', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-peach', 'Monster', 'Ultra Peachy Keen', 'Ripe fuzzy peach without sugar', 'US / UK / JP', '#fdba74', '#fef3c7', '#7c2d12', 'peach', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-melon', 'Monster', 'Ultra Watermelon', 'Bright summery red watermelon', 'Global', '#dc2626', '#86efac', '#ffffff', 'melon', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-ruby', 'Monster', 'Ultra Fantasy Ruby Red', 'Tangy grapefruit sparkle', 'US / Global', '#f43f5e', '#2dd4bf', '#ffffff', 'star', true, '473ml', 'Energy', 'textured'],
+        ['mon-ultra-gold', 'Monster', 'Ultra Gold', 'Crisp golden ripe pineapple', 'Global', '#eab308', '#fef9c3', '#422006', 'tropical', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-blue', 'Monster', 'Ultra Blue', 'Chilled sweet blue raspberry citrus', 'US / EU', '#1d4ed8', '#93c5fd', '#eff6ff', 'ice', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-red', 'Monster', 'Ultra Red', 'Light crisp berry & cranberry blend', 'US / EU', '#b91c1c', '#fca5a5', '#fef2f2', 'berry', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-black', 'Monster', 'Ultra Black', 'Bold tart black cherry flavor', 'US / UK / EU', '#18181b', '#e11d48', '#fecdd3', 'cherry', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-citron', 'Monster', 'Ultra Citron', 'Classic sparkling lemon-yuzu citrus', 'EU / Asia', '#fde047', '#f59e0b', '#422006', 'citrus', true, '500ml', 'Energy', 'textured'],
+        ['mon-ultra-guava', 'Monster', 'Ultra Vice Guava', 'Retro Miami sweet pink guava', 'US', '#14b8a6', '#f472b6', '#ffffff', 'tropical', true, '473ml', 'Energy', 'textured'],
+        ['mon-ultra-hawaii', 'Monster', 'Ultra Blue Hawaiian', 'Tropical blue pineapple & passionfruit', 'US', '#0284c7', '#fde047', '#f0f9ff', 'wave', true, '473ml', 'Energy', 'textured'],
+
+        // Juice & Punch Line
+        ['mon-mango-loco', 'Monster', 'Mango Loco', 'Exotic mango, guava & pineapple juice', 'Global', '#0284c7', '#facc15', '#ffffff', 'mango', false, '500ml', 'Juice', 'vibrant'],
+        ['mon-pipeline', 'Monster', 'Pipeline Punch', 'Passion fruit, orange & guava (POG)', 'Global', '#ec4899', '#fb923c', '#ffffff', 'wave', false, '500ml', 'Juice', 'vibrant'],
+        ['mon-pacific', 'Monster', 'Pacific Punch', 'Classic cherry-apple fruit punch', 'Global', '#fef3c7', '#dc2626', '#450a0a', 'wave', false, '500ml', 'Juice', 'vibrant'],
+        ['mon-khaotic', 'Monster', 'Khaotic', 'Tropical orange with a bold twist', 'US / UK / Global', '#ea580c', '#2dd4bf', '#ffffff', 'citrus', false, '500ml', 'Juice', 'vibrant'],
+        ['mon-aussie', 'Monster', 'Aussie Lemonade', 'Tart citrus lemonade soda style', 'US / UK / AU', '#38bdf8', '#fde047', '#082f49', 'citrus', false, '500ml', 'Juice', 'vibrant'],
+        ['mon-monarch', 'Monster', 'Monarch (Papillon)', 'Peachy nectarine blend', 'UK / EU / US', '#fb923c', '#f472b6', '#431407', 'peach', false, '500ml', 'Juice', 'vibrant'],
+        ['mon-bad-apple', 'Monster', 'Bad Apple', 'Crisp dry sparkling apple juice', 'UK / EU', '#991b1b', '#a3e635', '#fef2f2', 'apple', false, '500ml', 'Juice', 'vibrant'],
+        ['mon-ripper', 'Monster', 'Ripper', 'Pineapple, guava & passionfruit classic', 'UK / EU / AU', '#facc15', '#18181b', '#18181b', 'tropical', false, '500ml', 'Juice', 'vibrant'],
+        ['mon-riopunch', 'Monster', 'Rio Punch', 'Brazilian sweet papaya, vanilla & spice', 'US / UK', '#16a34a', '#facc15', '#ffffff', 'tropical', false, '473ml', 'Juice', 'vibrant'],
+        ['mon-viking', 'Monster', 'Viking Berry', 'Nordic tart wild berry & cherry juice', 'US / EU', '#4c1d95', '#38bdf8', '#ffffff', 'berry', false, '473ml', 'Juice', 'dark'],
+        ['mon-mixxd', 'Monster', 'Mixxd Punch', 'Bold dark cherry, mango & banana punch', 'UK / EU', '#7e22ce', '#f472b6', '#fdf4ff', 'cherry', false, '500ml', 'Juice', 'dark'],
+
+        // Reserve & Nitro
+        ['mon-res-odream', 'Monster', 'Reserve Orange Dreamsicle', 'Rich orange cream soda twist', 'US / UK', '#18181b', '#f97316', '#ffedd5', 'citrus', false, '473ml', 'Reserve', 'dark'],
+        ['mon-res-peach', 'Monster', 'Reserve Peaches n\' Crème', 'Smooth sweet peach & cream', 'US / UK', '#18181b', '#fb923c', '#ffedd5', 'peach', false, '473ml', 'Reserve', 'dark'],
+        ['mon-res-pine', 'Monster', 'Reserve White Pineapple', 'Juicy sweet white pineapple', 'US / UK', '#18181b', '#eab308', '#fefce8', 'tropical', false, '473ml', 'Reserve', 'dark'],
+        ['mon-res-melon', 'Monster', 'Reserve Watermelon', 'Sweet fresh watermelon punch', 'US / UK', '#18181b', '#ef4444', '#fef2f2', 'melon', false, '473ml', 'Reserve', 'dark'],
+        ['mon-res-kiwi', 'Monster', 'Reserve Kiwi Strawberry', 'Tart green kiwi & sweet berry', 'US', '#18181b', '#4ade80', '#ecfdf5', 'tropical', false, '473ml', 'Reserve', 'dark'],
+        ['mon-nitro', 'Monster', 'Nitro Super Dry', 'Smooth nitrous-infused tart citrus', 'UK / US / EU', '#18181b', '#a3e635', '#d9f99d', 'bolt', false, '500ml', 'Nitro', 'dark'],
+        ['mon-nitro-peach', 'Monster', 'Nitro Cosmic Peach', 'Velvety nitrogen-charged peach', 'UK / EU / US', '#09090b', '#fb923c', '#ffedd5', 'peach', false, '500ml', 'Nitro', 'dark'],
+
+        // Rehab (Tea + Recovery)
+        ['mon-rehab-lem', 'Monster', 'Rehab Tea + Lemonade', 'Non-carbonated iced tea lemonade', 'US / Global', '#facc15', '#18181b', '#422006', 'leaf', true, '473ml', 'Rehab', 'vibrant'],
+        ['mon-rehab-peach', 'Monster', 'Rehab Peach Tea', 'Non-carbonated smooth peach iced tea', 'US / EU', '#fb923c', '#18181b', '#431407', 'peach', true, '473ml', 'Rehab', 'vibrant'],
+        ['mon-rehab-straw', 'Monster', 'Rehab Strawberry Lemonade', 'Smooth refreshing berry lemonade', 'US', '#f43f5e', '#fde047', '#ffffff', 'heart', true, '473ml', 'Rehab', 'vibrant'],
+        ['mon-rehab-green', 'Monster', 'Rehab Green Tea', 'Light non-carbonated green tea lift', 'US / EU', '#22c55e', '#18181b', '#052e16', 'leaf', true, '473ml', 'Rehab', 'vibrant'],
+        ['mon-rehab-berry', 'Monster', 'Rehab Wild Berry Tea', 'Juicy blackberry & raspberry tea', 'US', '#9333ea', '#f472b6', '#ffffff', 'berry', true, '473ml', 'Rehab', 'dark'],
+
+        // Java Monster (Coffee)
+        ['mon-java-bean', 'Monster', 'Java Mean Bean', 'Classic creamy vanilla iced coffee', 'US / Global', '#92400e', '#fde68a', '#fefce8', 'bolt', false, '443ml', 'Coffee', 'dark'],
+        ['mon-java-moca', 'Monster', 'Java Loca Moca', 'Rich chocolate mocha coffee energy', 'US / Global', '#451a03', '#a16207', '#fefce8', 'bolt', false, '443ml', 'Coffee', 'dark'],
+        ['mon-java-caramel', 'Monster', 'Java Salted Caramel', 'Sweet buttery salted caramel brew', 'US / CA', '#b45309', '#fef3c7', '#fffbeb', 'bolt', false, '443ml', 'Coffee', 'dark'],
+        ['mon-java-latte', 'Monster', 'Java Café Latte', 'Bold smooth iced café latte', 'US / CA', '#78350f', '#e7e5e4', '#fafaf9', 'bolt', false, '443ml', 'Coffee', 'dark'],
+        ['mon-java-irish', 'Monster', 'Java Irish Crème', 'Smooth creamy Irish coffee flavor', 'US', '#14532d', '#fde68a', '#ecfdf5', 'leaf', false, '443ml', 'Coffee', 'dark'],
+        ['mon-java-dubai', 'Monster', 'Java Dubai Chocolate', 'Pistachio chocolate viral coffee blend', 'US', '#065f46', '#d97706', '#fefce8', 'star', false, '443ml', 'Coffee', 'dark'],
+
+        // ──────────────────────── RED BULL (42) ────────────────────────
+        // Core
+        ['rb-orig', 'Red Bull', 'Original', 'Iconic crisp classic energy flavor', 'Global', '#1e3a8a', '#cbd5e1', '#dc2626', 'bull', false, '250ml', 'Energy', 'split'],
+        ['rb-sf', 'Red Bull', 'Sugarfree', 'Classic Red Bull taste, zero sugar', 'Global', '#38bdf8', '#e2e8f0', '#0c4a6e', 'bull', true, '250ml', 'Energy', 'split'],
+        ['rb-zero', 'Red Bull', 'Zero', 'Zero-calorie light monk-fruit citrus finish', 'Global', '#1f2937', '#93c5fd', '#f8fafc', 'bull', true, '250ml', 'Energy', 'split'],
+        ['rb-krating', 'Red Bull', 'Krating Daeng (Classic Thai)', 'Original non-carbonated Thai golden bottle', 'Thailand / MY', '#facc15', '#b91c1c', '#450a0a', 'bull', false, '150ml', 'Classic', 'vibrant'],
+        ['rb-shot', 'Red Bull', 'Energy Shot', 'Concentrated pocket-sized Red Bull boost', 'Global', '#1e3a8a', '#dc2626', '#ffffff', 'bull', false, '60ml', 'Shot', 'split'],
+
+        // Color Editions
+        ['rb-red', 'Red Bull', 'Red · Watermelon', 'Bold fresh sweet watermelon', 'Global', '#dc2626', '#fecaca', '#ffffff', 'melon', false, '250ml', 'Edition', 'clean'],
+        ['rb-cranberry', 'Red Bull', 'Red · Cranberry (Classic)', 'OG tart crisp ruby cranberry', 'Legacy / Global', '#991b1b', '#fca5a5', '#ffffff', 'berry', false, '250ml', 'Edition', 'clean'],
+        ['rb-yellow', 'Red Bull', 'Yellow · Tropical', 'Sunny pineapple, mango & passionfruit', 'Global', '#eab308', '#fef9c3', '#422006', 'tropical', false, '250ml', 'Edition', 'clean'],
+        ['rb-blue', 'Red Bull', 'Blue · Blueberry', 'Crisp sweet mountain blueberry', 'Global', '#1d4ed8', '#bfdbfe', '#ffffff', 'berry', false, '250ml', 'Edition', 'clean'],
+        ['rb-green', 'Red Bull', 'Green · Dragon Fruit', 'Exotic sweet kiwi-dragonfruit blend', 'Global', '#15803d', '#86efac', '#ffffff', 'tropical', false, '250ml', 'Edition', 'clean'],
+        ['rb-curuba', 'Red Bull', 'Green · Curuba Elderflower', 'Tangy banana-passionfruit & elderflower', 'EU / UK / US', '#84cc16', '#ecfccb', '#1a2e05', 'flower', false, '250ml', 'Edition', 'clean'],
+        ['rb-white', 'Red Bull', 'White · Coconut Berry', 'Smooth creamy coconut & sweet berry', 'Global', '#f1f5f9', '#38bdf8', '#0f172a', 'ice', false, '250ml', 'Edition', 'clean'],
+        ['rb-amber', 'Red Bull', 'Amber · Strawberry Apricot', 'Juicy ripe apricot & sweet strawberry', 'Global', '#f97316', '#fda4af', '#431407', 'peach', false, '250ml', 'Edition', 'clean'],
+        ['rb-seablue', 'Red Bull', 'Sea Blue · Juneberry', 'Rich tart berry & subtle cherry notes', 'Global', '#0284c7', '#bae6fd', '#ffffff', 'berry', false, '250ml', 'Edition', 'clean'],
+        ['rb-pink', 'Red Bull', 'Pink · Forest Fruits (Wild Berries)', 'Wild raspberry, blackberry & herbal lift', 'UK / EU / US', '#ec4899', '#fbcfe8', '#ffffff', 'berry', true, '250ml', 'Edition', 'clean'],
+        ['rb-purple', 'Red Bull', 'Purple · Açaí Berry', 'Deep vibrant Brazilian açaí berry', 'DE / JP / EU', '#6d28d9', '#ddd6fe', '#ffffff', 'berry', false, '250ml', 'Edition', 'clean'],
+        ['rb-peach', 'Red Bull', 'Peach · White Peach', 'Delicate sweet orchard white peach', 'US / EU / JP', '#fb7185', '#ffedd5', '#4c0519', 'peach', false, '250ml', 'Edition', 'clean'],
+        ['rb-peachnect', 'Red Bull', 'Peach · Peach-Nectarine', 'Classic bold peach & nectarine', 'Global', '#be123c', '#fda4af', '#fff1f2', 'peach', false, '250ml', 'Edition', 'clean'],
+        ['rb-apple', 'Red Bull', 'Apple · Fuji Apple Ginger', 'Crisp Fuji apple with warm ginger zing', 'US / EU / JP', '#059669', '#d9f99d', '#064e3b', 'apple', false, '250ml', 'Edition', 'clean'],
+        ['rb-cherry', 'Red Bull', 'Cherry Edition', 'Sweet bold classic red cherry', 'UK / ZA / JP', '#b91c1c', '#f43f5e', '#fff1f2', 'cherry', false, '250ml', 'Edition', 'clean'],
+        ['rb-silver', 'Red Bull', 'Silver · Dry Lime', 'OG tart sparkling lime citrus', 'Legacy', '#64748b', '#e2e8f0', '#0f172a', 'citrus', false, '250ml', 'Edition', 'clean'],
+        ['rb-iced', 'Red Bull', 'Iced · Iced Vanilla Berry', 'Icy blueberry, vanilla & eucalyptus', 'EU / US / UK', '#7dd3fc', '#e0f2fe', '#0c4a6e', 'ice', false, '250ml', 'Edition', 'clean'],
+        ['rb-cactus', 'Red Bull', 'Cactus Fruit', 'Sweet prickly pear & green cactus', 'EU / JP', '#16a34a', '#f43f5e', '#ffffff', 'leaf', false, '250ml', 'Edition', 'clean'],
+        ['rb-figapple', 'Red Bull', 'Fig Apple', 'Smooth jammy fig with crisp apple', 'JP / EU / US', '#047857', '#a7f3d0', '#ffffff', 'apple', false, '250ml', 'Edition', 'clean'],
+
+        // Seasonal Editions
+        ['rb-sum-sudachi', 'Red Bull', 'Summer · Sudachi Lime (2026)', 'Zesty lime, Japanese sudachi & pomelo', 'Global / JP', '#65a30d', '#bef264', '#1a2e05', 'citrus', false, '250ml', 'Seasonal', 'clean'],
+        ['rb-win-pist', 'Red Bull', 'Winter · Pistachio & Berries', 'Subtle pistachio, caramel & berry finish', 'US / CA / EU', '#065f46', '#f43f5e', '#fefce8', 'berry', false, '250ml', 'Seasonal', 'clean'],
+        ['rb-win-pear', 'Red Bull', 'Winter · Pear Cinnamon', 'Spiced orchard pear & warm cinnamon', 'EU / US', '#9f1239', '#fecdd3', '#fff1f2', 'apple', false, '250ml', 'Seasonal', 'clean'],
+        ['rb-win-pom', 'Red Bull', 'Winter · Pomegranate', 'Tart jewel-like ruby pomegranate', 'EU / US', '#881337', '#fb7185', '#fff1f2', 'berry', false, '250ml', 'Seasonal', 'clean'],
+        ['rb-win-plum', 'Red Bull', 'Winter · Plum Twist', 'Sweet spiced dark winter plum', 'EU / US', '#581c87', '#e879f9', '#fdf4ff', 'berry', false, '250ml', 'Seasonal', 'clean'],
+        ['rb-spr-grape', 'Red Bull', 'Spring · Grapefruit & Blossom', 'Crisp pink grapefruit & floral lift', 'US / EU', '#f472b6', '#fda4af', '#500724', 'flower', false, '250ml', 'Seasonal', 'clean'],
+        ['rb-spr-sakura', 'Red Bull', 'Spring · Sakura (Japan)', 'Rare cherry blossom floral edition', 'Japan', '#fbcfe8', '#f472b6', '#831843', 'flower', false, '250ml', 'Seasonal', 'clean'],
+
+        // Japan Exclusives & Limiteds
+        ['rb-jp-kyoho', 'Red Bull', 'Kyoho Magic Grape (Japan)', 'Lush aromatic Japanese purple grape', 'Japan', '#4c1d95', '#f0abfc', '#ffffff', 'berry', false, '250ml', 'Japan', 'clean'],
+        ['rb-jp-ocean', 'Red Bull', 'Ocean Blast (Japan)', 'Lychee-inspired crisp blue breeze', 'Japan', '#0369a1', '#7dd3fc', '#f0f9ff', 'wave', false, '250ml', 'Japan', 'clean'],
+        ['rb-jp-splash', 'Red Bull', 'Refreshing Splash (Japan)', 'Tart zesty green lime splash', 'Japan', '#15803d', '#bef264', '#052e16', 'citrus', false, '250ml', 'Japan', 'clean'],
+        ['rb-jp-sunrise', 'Red Bull', 'Sunrise Spark (Japan)', 'Bright sweet mandarin citrus sunrise', 'Japan', '#ea580c', '#fde047', '#fff7ed', 'citrus', false, '250ml', 'Japan', 'clean'],
+        ['rb-jp-groovy', 'Red Bull', 'Groovy Fizz (Japan)', 'Fizzy sweet berry-punch red edition', 'Japan', '#dc2626', '#fbbf24', '#ffffff', 'star', false, '250ml', 'Japan', 'clean'],
+        ['rb-jp-wild', 'Red Bull', 'Wild Passion (Japan)', 'Tropical tangy passionfruit energy', 'Japan', '#b91c1c', '#fb923c', '#ffffff', 'tropical', false, '250ml', 'Japan', 'clean'],
+        ['rb-jp-vivid', 'Red Bull', 'Vivid Flash (Ruby JP)', 'Sweet ruby mangosteen tropical flash', 'Japan', '#be123c', '#e879f9', '#fff1f2', 'star', false, '250ml', 'Japan', 'clean'],
+        ['rb-jp-muscat', 'Red Bull', 'Muscat Grape (Japan)', 'Fragrant sweet green Shine Muscat grape', 'Japan', '#65a30d', '#d9f99d', '#1a2e05', 'berry', false, '250ml', 'Japan', 'clean'],
+        ['rb-jp-citrus', 'Red Bull', 'Citrus Mandarin (Japan)', 'Sunny Japanese winter mikan mandarin', 'Japan', '#f59e0b', '#ffedd5', '#451a03', 'citrus', false, '250ml', 'Japan', 'clean'],
+        ['rb-jp-mangopine', 'Red Bull', 'Mango Pineapple (Japan)', 'Juicy summer mango & golden pineapple', 'Japan', '#eab308', '#f97316', '#422006', 'mango', false, '250ml', 'Japan', 'clean'],
+        ['rb-jp-straw', 'Red Bull', 'Spring Strawberry (Japan)', 'Fresh sweet Japanese ichigo strawberry', 'Japan', '#e11d48', '#ffe4e6', '#ffffff', 'heart', false, '250ml', 'Japan', 'clean'],
+
+        // ──────────────────────── CELSIUS (37) ────────────────────────
+        // Core Sparkling
+        ['cel-orange', 'Celsius', 'Sparkling Orange', 'Bright clean sparkling mandarin orange', 'Global', '#f8fafc', '#f97316', '#9a3412', 'citrus', true, '355ml', 'Core', 'clean'],
+        ['cel-wildberry', 'Celsius', 'Sparkling Wild Berry', 'Sweet-tart strawberry, blackberry & rasp', 'Global', '#f8fafc', '#e11d48', '#881337', 'berry', true, '355ml', 'Core', 'clean'],
+        ['cel-melon', 'Celsius', 'Sparkling Watermelon', 'Light crisp juicy summer watermelon', 'Global', '#f8fafc', '#ef4444', '#7f1d1d', 'melon', true, '355ml', 'Core', 'clean'],
+        ['cel-kiwi', 'Celsius', 'Sparkling Kiwi Guava', 'Fresh green kiwi & tropical guava', 'US / UK / IE', '#f8fafc', '#10b981', '#064e3b', 'tropical', true, '355ml', 'Core', 'clean'],
+        ['cel-fuji', 'Celsius', 'Sparkling Fuji Apple Pear', 'Crisp orchard apple & juicy pear', 'US / Global', '#f8fafc', '#84cc16', '#365314', 'apple', true, '355ml', 'Core', 'clean'],
+        ['cel-cola', 'Celsius', 'Sparkling Cola', 'Zero-sugar nostalgic sparkling cola', 'US / SE', '#f8fafc', '#451a03', '#292524', 'bolt', true, '355ml', 'Core', 'clean'],
+        ['cel-cherrycola', 'Celsius', 'Sparkling Cherry Cola', 'Classic fizzy cherry cola vibe', 'US', '#f8fafc', '#b91c1c', '#7f1d1d', 'cherry', true, '355ml', 'Core', 'clean'],
+        ['cel-grape', 'Celsius', 'Sparkling Grape Rush', 'Bold sweet concord grape sparkle', 'US', '#f8fafc', '#7c3aed', '#4c1d95', 'berry', true, '355ml', 'Core', 'clean'],
+        ['cel-lemonlime', 'Celsius', 'Sparkling Lemon Lime', 'Clean zesty citrus refresher', 'Global', '#f8fafc', '#65a30d', '#365314', 'citrus', true, '355ml', 'Core', 'clean'],
+        ['cel-mangopass', 'Celsius', 'Sparkling Mango Passionfruit', 'Bright juicy tropical island blend', 'US / AU', '#fffbeb', '#ea580c', '#7c2d12', 'mango', true, '355ml', 'Core', 'clean'],
+        ['cel-strawguava', 'Celsius', 'Sparkling Strawberry Guava', 'Sweet berry meets pink tropical guava', 'US', '#fff1f2', '#f43f5e', '#881337', 'tropical', true, '355ml', 'Core', 'clean'],
+        ['cel-strawlem', 'Celsius', 'Sparkling Strawberry Lemonade', 'Sweet strawberry meets tangy lemon', 'US / UK', '#fff1f2', '#facc15', '#881337', 'citrus', true, '355ml', 'Core', 'clean'],
+        ['cel-applecherry', 'Celsius', 'Sparkling Green Apple Cherry', 'Crisp tart apple & sweet red cherry', 'US', '#f8fafc', '#dc2626', '#14532d', 'apple', true, '355ml', 'Core', 'clean'],
+        ['cel-rasppeach', 'Celsius', 'Sparkling Raspberry Peach', 'Juicy raspberry with velvety peach', 'UK / IE / US', '#fff7ed', '#ec4899', '#831843', 'peach', true, '355ml', 'Core', 'clean'],
+        ['cel-mangolem', 'Celsius', 'Sparkling Mango Lemonade', 'Sunny sweet mango & tart lemon', 'UK / IE / US', '#fefce8', '#f59e0b', '#78350f', 'mango', true, '355ml', 'Core', 'clean'],
+        ['cel-strawwater', 'Celsius', 'Sparkling Strawberry Watermelon', 'Light summery berry & melon blend', 'UK / IE / US', '#fff1f2', '#22c55e', '#881337', 'melon', true, '355ml', 'Core', 'clean'],
+        ['cel-melonlem', 'Celsius', 'Sparkling Watermelon Lemonade', 'Tangy lemon with sweet watermelon', 'US', '#fff1f2', '#ef4444', '#7f1d1d', 'citrus', true, '355ml', 'Core', 'clean'],
+        ['cel-kiwistraw', 'Celsius', 'Sparkling Kiwi Strawberry', 'Classic sweet strawberry & green kiwi', 'US / SE', '#f0fdf4', '#e11d48', '#14532d', 'tropical', true, '355ml', 'Core', 'clean'],
+
+        // Vibe Line
+        ['cel-peachvibe', 'Celsius', 'Peach Vibe', 'White peach with subtle sparkle', 'Global', '#fff7ed', '#fb923c', '#9a3412', 'peach', true, '355ml', 'Vibe', 'clean'],
+        ['cel-tropvibe', 'Celsius', 'Tropical Vibe', 'Starfruit & pineapple sunshine blend', 'US / AU', '#fefce8', '#0ea5e9', '#0c4a6e', 'tropical', true, '355ml', 'Vibe', 'clean'],
+        ['cel-fantasy', 'Celsius', 'Fantasy Vibe', 'Mandarin marshmallow cream soda twist', 'US', '#fdf2f8', '#f59e0b', '#78350f', 'star', true, '355ml', 'Vibe', 'clean'],
+        ['cel-cosmic', 'Celsius', 'Cosmic Vibe', 'Bold fruit punch with berry notes', 'US / UK', '#f0f9ff', '#ec4899', '#831843', 'star', true, '355ml', 'Vibe', 'clean'],
+        ['cel-arctic', 'Celsius', 'Arctic Vibe', 'Frozen berry lime chill', 'US / AU', '#ecfeff', '#06b6d4', '#164e63', 'ice', true, '355ml', 'Vibe', 'clean'],
+        ['cel-oasis', 'Celsius', 'Oasis Vibe', 'Prickly pear & lime refreshment', 'US', '#f0fdf4', '#f43f5e', '#14532d', 'wave', true, '355ml', 'Vibe', 'clean'],
+        ['cel-galaxy', 'Celsius', 'Galaxy Vibe', 'Spacey sweet strawberry watermelon', 'US', '#f5f3ff', '#8b5cf6', '#4c1d95', 'star', true, '355ml', 'Vibe', 'clean'],
+        ['cel-astro', 'Celsius', 'Astro Vibe', 'Electric sparkling blue raspberry', 'US', '#eff6ff', '#0284c7', '#1e3a8a', 'ice', true, '355ml', 'Vibe', 'clean'],
+        ['cel-playa', 'Celsius', 'Playa Vibe', 'Creamy tropical piña colada vibe', 'US', '#fefce8', '#06b6d4', '#0e7490', 'tropical', true, '355ml', 'Vibe', 'clean'],
+        ['cel-retro', 'Celsius', 'Retro Vibe', 'Nostalgic sherbet rainbow pop', 'US', '#fdf2f8', '#38bdf8', '#701a75', 'wave', true, '355ml', 'Vibe', 'clean'],
+
+        // Fizz-Free Line
+        ['cel-ff-peach', 'Celsius', 'Fizz-Free Peach Mango Tea', 'Non-carbonated smooth peach mango tea', 'US / Global', '#fff7ed', '#f59e0b', '#7c2d12', 'leaf', true, '355ml', 'Fizz-Free', 'clean'],
+        ['cel-ff-acai', 'Celsius', 'Fizz-Free Raspberry Açaí Tea', 'Non-carbonated fruity green tea', 'US / Global', '#f8fafc', '#a855f7', '#581c87', 'leaf', true, '355ml', 'Fizz-Free', 'clean'],
+        ['cel-ff-bluerazz', 'Celsius', 'Fizz-Free Blue Razz Lemonade', 'Still sweet blue raspberry lemonade', 'US', '#eff6ff', '#0ea5e9', '#0c4a6e', 'citrus', true, '355ml', 'Fizz-Free', 'clean'],
+        ['cel-ff-pinklem', 'Celsius', 'Fizz-Free Pink Lemonade', 'Bright zesty still pink lemonade', 'US', '#fff1f2', '#f472b6', '#881337', 'citrus', true, '355ml', 'Fizz-Free', 'clean'],
+        ['cel-ff-dragon', 'Celsius', 'Fizz-Free Dragonfruit Lime', 'Exotic dragonfruit & tangy lime', 'US', '#fdf2f8', '#10b981', '#831843', 'tropical', true, '355ml', 'Fizz-Free', 'clean'],
+
+        // Essentials Line (473ml)
+        ['cel-ess-orange', 'Celsius', 'Essentials Orangesicle', 'Creamy orange vanilla performance can', 'US', '#f97316', '#ffffff', '#ffffff', 'citrus', true, '473ml', 'Essentials', 'vibrant'],
+        ['cel-ess-cherry', 'Celsius', 'Essentials Cherry Limeade', 'Bold tart cherry & zesty lime', 'US', '#e11d48', '#84cc16', '#ffffff', 'cherry', true, '473ml', 'Essentials', 'vibrant'],
+        ['cel-ess-mango', 'Celsius', 'Essentials Mango Tango', 'Punchy juicy mango performance boost', 'US', '#eab308', '#ea580c', '#422006', 'mango', true, '473ml', 'Essentials', 'vibrant'],
+        ['cel-ess-melon', 'Celsius', 'Essentials Watermelon Ice', 'Icy crisp cool watermelon burst', 'US', '#ef4444', '#a7f3d0', '#ffffff', 'ice', true, '473ml', 'Essentials', 'vibrant'],
+
+        // ──────────────────────── ROCKSTAR ENERGY (35) ────────────────────────
+        // Core
+        ['rs-orig', 'Rockstar', 'Original', 'Bold tart classic energy flavor', 'Global', '#09090b', '#facc15', '#fef08a', 'star', false, '500ml', 'Energy', 'dark'],
+        ['rs-orig-sf', 'Rockstar', 'Original Sugar Free', 'Classic Rockstar bite without sugar', 'Global', '#f8fafc', '#f59e0b', '#18181b', 'star', true, '500ml', 'Energy', 'clean'],
+        ['rs-zerocarb', 'Rockstar', 'Zero Carb', 'Light blue zero-carb classic energy', 'US / Global', '#0f172a', '#38bdf8', '#e0f2fe', 'star', true, '473ml', 'Energy', 'dark'],
+        ['rs-blackout', 'Rockstar', 'Blackout', 'Bold deep dark berry-energy blend', 'US', '#09090b', '#a855f7', '#e9d5ff', 'star', false, '473ml', 'Energy', 'dark'],
+        ['rs-organic', 'Rockstar', 'Organic Island Fruit', 'Smooth organic tropical fruit blend', 'US / CA', '#fefce8', '#22c55e', '#14532d', 'leaf', false, '443ml', 'Organic', 'clean'],
+
+        // Punched Line
+        ['rs-punched', 'Rockstar', 'Punched Fruit Punch', 'Intense cherry & tropical fruit punch', 'Global', '#b91c1c', '#18181b', '#fecaca', 'star', false, '500ml', 'Punched', 'dark'],
+        ['rs-p-apple', 'Rockstar', 'Punched Hardcore Apple', 'Crisp bold tart green apple punch', 'US / EU', '#4d7c0f', '#18181b', '#ecfccb', 'apple', false, '473ml', 'Punched', 'dark'],
+        ['rs-p-melon', 'Rockstar', 'Punched Watermelon', 'Juicy sweet red watermelon punch', 'US / EU', '#dc2626', '#4ade80', '#ffffff', 'melon', false, '473ml', 'Punched', 'dark'],
+        ['rs-p-guava', 'Rockstar', 'Punched Tropical Guava', 'Exotic sweet pink guava punch', 'UK / EU / JP', '#db2777', '#fde047', '#ffffff', 'tropical', false, '500ml', 'Punched', 'vibrant'],
+        ['rs-p-mango', 'Rockstar', 'Punched Mango', 'Rich bold UK/EU mango punch', 'UK / EU', '#f59e0b', '#18181b', '#fefce8', 'mango', false, '500ml', 'Punched', 'vibrant'],
+        ['rs-p-berry', 'Rockstar', 'Blueberry Pomegranate', 'Deep tart berry & ruby pomegranate', 'UK / EU', '#1e40af', '#ec4899', '#f8fafc', 'berry', false, '500ml', 'Punched', 'dark'],
+
+        // Pure Zero Line
+        ['rs-silver', 'Rockstar', 'Pure Zero Silver Ice', 'Icy crisp lemon-lime citrus', 'US / UK', '#e2e8f0', '#64748b', '#0f172a', 'ice', true, '500ml', 'Pure Zero', 'textured'],
+        ['rs-pz-punched', 'Rockstar', 'Pure Zero Punched', 'Zero-sugar cherry fruit punch', 'US / Global', '#991b1b', '#e2e8f0', '#ffffff', 'star', true, '473ml', 'Pure Zero', 'dark'],
+        ['rs-pz-mango', 'Rockstar', 'Pure Zero Mango', 'Sweet zero-sugar tropical mango', 'US / UK', '#ea580c', '#fde047', '#fff7ed', 'mango', true, '500ml', 'Pure Zero', 'dark'],
+        ['rs-pz-tmgs', 'Rockstar', 'Pure Zero Tangerine Mango Guava', 'Complex zesty tropical medley', 'US', '#f97316', '#ec4899', '#ffffff', 'tropical', true, '473ml', 'Pure Zero', 'vibrant'],
+        ['rs-pz-grape', 'Rockstar', 'Pure Zero Grape', 'Bold nostalgic purple grape soda', 'US / Global', '#6d28d9', '#e9d5ff', '#ffffff', 'berry', true, '500ml', 'Pure Zero', 'dark'],
+        ['rs-pz-orange', 'Rockstar', 'Pure Zero Mandarin Orange', 'Bright sparkling mandarin citrus', 'US', '#ea580c', '#ffedd5', '#431407', 'citrus', true, '473ml', 'Pure Zero', 'vibrant'],
+        ['rs-pz-straw', 'Rockstar', 'Pure Zero Strawberry Kiwi', 'Balanced sweet berry & tart kiwi', 'US / AU', '#e11d48', '#4ade80', '#ffffff', 'tropical', true, '500ml', 'Pure Zero', 'dark'],
+        ['rs-pz-melon', 'Rockstar', 'Pure Zero Watermelon', 'Crisp light zero-sugar watermelon', 'US', '#ef4444', '#86efac', '#ffffff', 'melon', true, '473ml', 'Pure Zero', 'vibrant'],
+        ['rs-pz-blue', 'Rockstar', 'Pure Zero Blue Ice', 'Cool icy blue raspberry citrus', 'US', '#0284c7', '#bae6fd', '#f0f9ff', 'ice', true, '473ml', 'Pure Zero', 'dark'],
+        ['rs-pz-lem', 'Rockstar', 'Pure Zero Lemonade', 'Refreshing zero-sugar tart lemonade', 'US', '#eab308', '#fef9c3', '#422006', 'citrus', true, '473ml', 'Pure Zero', 'vibrant'],
+        ['rs-pz-strawlime', 'Rockstar', 'Strawberry Lime Zero', 'Zesty UK lime & sweet strawberry', 'UK / EU', '#e11d48', '#a3e635', '#ffffff', 'citrus', true, '500ml', 'Pure Zero', 'vibrant'],
+        ['rs-melonkiwi', 'Rockstar', 'Watermelon Kiwi Zero', 'Refreshing summer melon & kiwi', 'UK / AU / EU', '#ef4444', '#84cc16', '#ffffff', 'melon', true, '500ml', 'Pure Zero', 'vibrant'],
+        ['rs-pz-bb', 'Rockstar', 'Blueberry Zero Sugar', 'Smooth UK sweet blueberry fizz', 'UK / EU', '#1d4ed8', '#93c5fd', '#eff6ff', 'berry', true, '500ml', 'Pure Zero', 'dark'],
+
+        // Recovery Line
+        ['rs-rec-lem', 'Rockstar', 'Recovery Lemonade', 'Non-carbonated bright lemonade', 'US / Global', '#facc15', '#fef9c3', '#422006', 'citrus', false, '473ml', 'Recovery', 'vibrant'],
+        ['rs-rec-org', 'Rockstar', 'Recovery Orange', 'Non-carbonated juicy morning orange', 'US / Global', '#f97316', '#ffedd5', '#431407', 'citrus', false, '473ml', 'Recovery', 'vibrant'],
+        ['rs-rec-fp', 'Rockstar', 'Recovery Fruit Punch', 'Non-carbonated electrolyte punch', 'US', '#dc2626', '#fecaca', '#ffffff', 'wave', false, '473ml', 'Recovery', 'vibrant'],
+
+        // Xdurance, Boom, Focus, Juiced
+        ['rs-sour-apple', 'Rockstar', 'Xdurance Sour Apple', 'Punchy tangy green apple candy', 'UK / EU / US', '#65a30d', '#18181b', '#ecfccb', 'apple', true, '500ml', 'Xdurance', 'dark'],
+        ['rs-xd-blueraz', 'Rockstar', 'Xdurance Blue Raz', 'Electric blue raspberry pre-workout style', 'US / EU', '#0284c7', '#18181b', '#e0f2fe', 'bolt', true, '473ml', 'Xdurance', 'dark'],
+        ['rs-xd-cotton', 'Rockstar', 'Xdurance Cotton Candy', 'Sweet carnival spun sugar energy', 'US', '#f472b6', '#38bdf8', '#ffffff', 'star', true, '473ml', 'Xdurance', 'vibrant'],
+        ['rs-xd-peachtea', 'Rockstar', 'Xdurance Peach Iced Tea', 'Zero-sugar smooth peach iced tea', 'US', '#fb923c', '#78350f', '#fff7ed', 'leaf', true, '473ml', 'Xdurance', 'dark'],
+        ['rs-whipped', 'Rockstar', 'Boom Whipped Strawberry', 'Creamy dessert-like strawberry cream', 'US', '#ec4899', '#fdf2f8', '#500724', 'heart', false, '473ml', 'Boom', 'vibrant'],
+        ['rs-whip-org', 'Rockstar', 'Boom Whipped Orange', 'Velvety creamy orange dreamsicle', 'US', '#f97316', '#ffedd5', '#431407', 'citrus', false, '473ml', 'Boom', 'vibrant'],
+        ['rs-boom-pina', 'Rockstar', 'Boom Piña Colada', 'Creamy pineapple coconut island treat', 'US', '#eab308', '#fefce8', '#422006', 'tropical', false, '473ml', 'Boom', 'vibrant'],
+        ['rs-baja', 'Rockstar', 'Baja Juiced Pineapple', 'Sun-kissed tropical pineapple juice', 'UK / EU', '#eab308', '#0284c7', '#082f49', 'tropical', false, '500ml', 'Juiced', 'vibrant'],
+
+        // ──────────────────────── TANGO (10) ────────────────────────
+        ['tg-orange', 'Tango', 'Original Orange', 'The iconic punchy UK fizzy orange', 'UK / IE', '#f97316', '#fde047', '#431407', 'citrus', false, '330ml', 'Soda', 'vibrant'],
+        ['tg-apple', 'Tango', 'Apple', 'Crisp tangy green apple soda', 'UK / IE', '#22c55e', '#d9f99d', '#052e16', 'apple', true, '330ml', 'Soda', 'vibrant'],
+        ['tg-cherry', 'Tango', 'Cherry', 'Bright bold sweet red cherry fizz', 'UK / IE', '#dc2626', '#fda4af', '#ffffff', 'cherry', true, '330ml', 'Soda', 'vibrant'],
+        ['tg-darkberry', 'Tango', 'Dark Berry', 'Punchy blackcurrant & blackberry', 'UK / IE', '#581c87', '#e879f9', '#fdf4ff', 'berry', true, '330ml', 'Soda', 'vibrant'],
+        ['tg-strawwater', 'Tango', 'Strawberry Watermelon', 'Sweet juicy summer fruit fizz', 'UK / IE', '#f43f5e', '#4ade80', '#ffffff', 'melon', true, '330ml', 'Soda', 'vibrant'],
+        ['tg-paradise', 'Tango', 'Paradise Punch', 'Tropical mango, orange & pineapple', 'UK / IE', '#0ea5e9', '#facc15', '#082f49', 'tropical', true, '330ml', 'Soda', 'vibrant'],
+        ['tg-mango', 'Tango', 'Mango', 'Sweet smooth exotic mango soda', 'UK / IE', '#fbbf24', '#f97316', '#451a03', 'mango', true, '330ml', 'Soda', 'vibrant'],
+        ['tg-tropical', 'Tango', 'Tropical', 'Classic island citrus & passionfruit', 'UK / IE', '#f59e0b', '#ec4899', '#ffffff', 'tropical', true, '330ml', 'Soda', 'vibrant'],
+        ['tg-berrypeach', 'Tango', 'Berry Peachy', 'Juicy peach mixed with tart berries', 'UK / IE', '#fb7185', '#fde68a', '#4c0519', 'peach', true, '330ml', 'Soda', 'vibrant'],
+        ['tg-bluerazz', 'Tango', 'Blue Raspberry', 'Electric tangy blue raspberry fizz', 'UK / IE', '#0284c7', '#67e8f9', '#f0f9ff', 'ice', true, '330ml', 'Soda', 'vibrant'],
+
+        // ──────────────────────── MOTHER (10) ────────────────────────
+        ['mo-orig', 'Mother', 'Original', 'Australia’s classic bold energy kick', 'AU / NZ', '#18181b', '#dc2626', '#fca5a5', 'flame', false, '500ml', 'Energy', 'dark'],
+        ['mo-zero', 'Mother', 'Zero Sugar', 'Clean crisp Mother taste, zero sugar', 'AU / NZ', '#0f172a', '#cbd5e1', '#f8fafc', 'flame', true, '500ml', 'Energy', 'dark'],
+        ['mo-frosty', 'Mother', 'Frosty Berry', 'Chilled sweet mixed blue & red berry', 'AU / NZ', '#0284c7', '#38bdf8', '#f0f9ff', 'ice', false, '500ml', 'Energy', 'dark'],
+        ['mo-kicked', 'Mother', 'Kicked Apple', 'Sharp crisp sour green apple bite', 'AU / NZ', '#4d7c0f', '#a3e635', '#ecfccb', 'apple', false, '500ml', 'Energy', 'vibrant'],
+        ['mo-passion', 'Mother', 'Passionfruit', 'Bright tangy golden passionfruit', 'AU / NZ', '#ca8a04', '#facc15', '#fefce8', 'tropical', false, '500ml', 'Energy', 'vibrant'],
+        ['mo-guava', 'Mother', 'Lava Guava', 'Rich sweet pink tropical guava', 'AU / NZ', '#be123c', '#fb7185', '#fff1f2', 'tropical', false, '500ml', 'Energy', 'vibrant'],
+        ['mo-tropical', 'Mother', 'Tropical Blast', 'Pineapple, orange & island punch', 'AU / NZ', '#ea580c', '#fde047', '#fff7ed', 'wave', false, '500ml', 'Energy', 'vibrant'],
+        ['mo-swell', 'Mother', 'Epic Swell', 'Blue raspberry & citrus wave', 'AU / NZ', '#0369a1', '#2dd4bf', '#f0f9ff', 'wave', true, '500ml', 'Energy', 'vibrant'],
+        ['mo-sherbet', 'Mother', 'Rainbow Sherbet', 'Playful tangy sweet rainbow candy', 'AU / NZ', '#ec4899', '#38bdf8', '#ffffff', 'star', true, '500ml', 'Energy', 'vibrant'],
+        ['mo-razzle', 'Mother', 'Razzle Berry', 'Sweet red raspberry punch', 'AU / NZ', '#9d174d', '#f472b6', '#fdf2f8', 'berry', false, '500ml', 'Energy', 'dark'],
+
+        // ──────────────────────── BONUS TRAVEL FINDS (12) ────────────────────────
+        ['v-green', 'V Energy', 'V Green Original', 'Iconic NZ/AU guarana green zing', 'AU / NZ', '#16a34a', '#bef264', '#052e16', 'bolt', false, '500ml', 'Energy', 'vibrant'],
+        ['v-blue', 'V Energy', 'V Blue', 'Sweet tangy tropical berry favorite', 'AU / NZ', '#0284c7', '#7dd3fc', '#f0f9ff', 'bolt', false, '500ml', 'Energy', 'vibrant'],
+        ['v-tropical', 'V Energy', 'V Tropical Tang', 'Juicy citrus-pineapple tropical hit', 'AU / NZ', '#f97316', '#fde047', '#431407', 'tropical', false, '500ml', 'Energy', 'vibrant'],
+        ['gh-redberry', 'Ghost', 'Sour Patch Redberry', 'Sweet-then-sour red berry candy', 'US / Global', '#dc2626', '#2563eb', '#ffffff', 'bolt', true, '473ml', 'Energy', 'vibrant'],
+        ['gh-orange', 'Ghost', 'Orange Cream', 'Nostalgic creamy orange popsicle', 'US / Global', '#f97316', '#fef3c7', '#431407', 'citrus', true, '473ml', 'Energy', 'vibrant'],
+        ['gh-cherrylime', 'Ghost', 'Cherry Limeade', 'Tart fresh cherry meets zesty lime', 'US / UK', '#e11d48', '#84cc16', '#ffffff', 'cherry', true, '473ml', 'Energy', 'vibrant'],
+        ['gh-blue', 'Ghost', 'Sour Patch Blue Raz', 'Bold tangy electric blue raspberry', 'US / Global', '#0284c7', '#fde047', '#ffffff', 'ice', true, '473ml', 'Energy', 'vibrant'],
+        ['luc-orig', 'Lucozade', 'Original', 'Classic British sparkling glucose hit', 'UK / IE', '#f59e0b', '#dc2626', '#451a03', 'bolt', false, '330ml', 'Soda', 'vibrant'],
+        ['luc-orange', 'Lucozade', 'Energy Orange', 'Bright zesty UK orange energy fizz', 'UK / IE', '#ea580c', '#fde047', '#ffffff', 'citrus', false, '330ml', 'Soda', 'vibrant'],
+        ['pr-meta', 'Prime', 'Meta Moon', 'Mystery sweet berry bubblegum flavor', 'US / UK / Global', '#f8fafc', '#ec4899', '#831843', 'star', true, '355ml', 'Energy', 'clean'],
+        ['pr-trop', 'Prime', 'Tropical Punch', 'Classic bright red fruit punch', 'US / UK / Global', '#dc2626', '#facc15', '#ffffff', 'wave', true, '355ml', 'Energy', 'vibrant'],
+        ['pr-icepop', 'Prime', 'Ice Pop', 'Cherry, lime & blue raspberry rocket pop', 'US / UK / Global', '#2563eb', '#ef4444', '#ffffff', 'ice', true, '355ml', 'Energy', 'vibrant'],
+      ].map(([id, brand, name, desc, region, c1, c2, textCol, icon, sugarFree, size, category, style]) => ({
+        id, brand, name, desc, region, c1, c2, textCol, icon, sugarFree, size, category, style, custom: false
+      }));
+
+      // IndexedDB helper for user-uploaded drink photos
+      let photoDB = null;
+      const photoCache = {}; // id -> dataURL
+
+      function openPhotoDB() {
+        return new Promise((resolve) => {
+          if (!('indexedDB' in window)) return resolve(null);
+          const req = indexedDB.open(PHOTO_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(PHOTO_STORE)) db.createObjectStore(PHOTO_STORE);
+          };
+          req.onsuccess = () => { photoDB = req.result; resolve(photoDB); };
+          req.onerror = () => resolve(null);
+        });
+      }
+
+      function loadAllPhotos() {
+        return new Promise((resolve) => {
+          if (!photoDB) return resolve();
+          try {
+            const tx = photoDB.transaction(PHOTO_STORE, 'readonly');
+            const store = tx.objectStore(PHOTO_STORE);
+            const req = store.openCursor();
+            req.onsuccess = (e) => {
+              const cursor = e.target.result;
+              if (cursor) {
+                photoCache[cursor.key] = cursor.value;
+                cursor.continue();
+              } else {
+                resolve();
+              }
+            };
+            req.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
+        });
+      }
+
+      function savePhoto(id, dataUrl) {
+        photoCache[id] = dataUrl;
+        if (!photoDB) return;
+        try {
+          const tx = photoDB.transaction(PHOTO_STORE, 'readwrite');
+          tx.objectStore(PHOTO_STORE).put(dataUrl, id);
+        } catch (e) { console.warn('Photo save failed', e); }
+      }
+
+      function deletePhoto(id) {
+        delete photoCache[id];
+        if (!photoDB) return;
+        try {
+          const tx = photoDB.transaction(PHOTO_STORE, 'readwrite');
+          tx.objectStore(PHOTO_STORE).delete(id);
+        } catch (e) { console.warn('Photo delete failed', e); }
+      }
+
+      // Compress uploaded image via canvas to keep storage snappy
+      function compressImageFile(file, maxDim = 720, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              let { width, height } = img;
+              if (width > maxDim || height > maxDim) {
+                const ratio = Math.min(maxDim / width, maxDim / height);
+                width = Math.round(width * ratio);
+                height = Math.round(height * ratio);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = reject;
+            img.src = String(reader.result);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // State
+      let state = { logs: {}, customDrinks: [] };
+      let ui = {
+        view: 'catalog',
+        brand: 'All',
+        search: '',
+        status: 'all',
+        sort: 'brand',
+        activeDrinkId: null,
+        modalRating: 0,
+        modalTried: false,
+        modalWish: false,
+        pendingAddPhoto: null,
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state.logs = parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {};
+              state.customDrinks = Array.isArray(parsed.customDrinks) ? parsed.customDrinks : [];
+            }
+          }
+        } catch (e) { console.warn('Could not load state', e); }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (e) { console.warn('Could not save state', e); }
+      }
+
+      function allDrinks() { return [...state.customDrinks, ...BUILT_IN_DATA]; }
+      function getLog(id) { return state.logs[id] || { tried: false, wishlist: false, rating: 0, location: '', date: '', notes: '', updatedAt: 0 }; }
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function esc(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      let svgSeq = 0;
+      function iconMarkup(type, color) {
+        switch (type) {
+          case 'claw': return `<g fill="${color}"><path d="M29 44 C31 48, 30 60, 28 70 C31 61, 33 50, 32 43 Z"/><path d="M39 41 C41 47, 40 61, 38 73 C42 62, 44 48, 43 40 Z"/><path d="M49 44 C51 49, 50 60, 48 69 C52 60, 54 49, 52 43 Z"/></g>`;
+          case 'bull': return `<g fill="${color}"><circle cx="40" cy="56" r="14" fill="${color}" fill-opacity="0.18"/><path d="M26 57 L35 52 L40 55 L45 52 L54 57 L46 58 L41 63 L39 63 L34 58 Z"/><circle cx="40" cy="55" r="3.2" fill="#facc15"/></g>`;
+          case 'citrus': return `<g><circle cx="40" cy="56" r="13" fill="${color}" fill-opacity="0.26" stroke="${color}" stroke-width="2"/><path d="M40 43 V69 M27 56 H53 M31 47 L49 65 M49 47 L31 65" stroke="${color}" stroke-width="1.5"/></g>`;
+          case 'berry': return `<g fill="${color}"><circle cx="34" cy="58" r="7.5" fill-opacity="0.9"/><circle cx="46" cy="58" r="7.5" fill-opacity="0.82"/><circle cx="40" cy="49" r="7.5" fill-opacity="0.96"/><path d="M40 42 C41 37, 46 36, 48 39 C45 41, 42 42, 40 42 Z" fill="#4ade80"/></g>`;
+          case 'melon': return `<g><path d="M26 53 A14 14 0 0 0 54 53 Z" fill="${color}" stroke="#16a34a" stroke-width="3"/><circle cx="34" cy="57" r="1.4" fill="#18181b"/><circle cx="40" cy="60" r="1.4" fill="#18181b"/><circle cx="46" cy="57" r="1.4" fill="#18181b"/></g>`;
+          case 'tropical': return `<g><path d="M40 66 C34 58, 30 50, 40 42 C50 50, 46 58, 40 66 Z" fill="${color}" fill-opacity="0.85"/><path d="M40 66 C32 63, 25 58, 25 50 C33 52, 37 58, 40 66 Z" fill="${color}" fill-opacity="0.65"/><path d="M40 66 C48 63, 55 58, 55 50 C47 52, 43 58, 40 66 Z" fill="${color}" fill-opacity="0.65"/></g>`;
+          case 'mango': return `<g><ellipse cx="40" cy="57" rx="11" ry="14" transform="rotate(-22 40 57)" fill="${color}" fill-opacity="0.92"/><path d="M43 44 C46 39, 52 39, 53 43 C49 45, 46 45, 43 44 Z" fill="#4ade80"/></g>`;
+          case 'peach': return `<g><circle cx="36" cy="57" r="9.5" fill="${color}" fill-opacity="0.92"/><circle cx="44" cy="57" r="9.5" fill="${color}" fill-opacity="0.92"/><path d="M40 47 C40 41, 46 39, 49 42 C45 45, 42 46, 40 47 Z" fill="#22c55e"/></g>`;
+          case 'apple': return `<g><path d="M40 48 C34 44, 27 49, 28 57 C29 65, 35 69, 40 66 C45 69, 51 65, 52 57 C53 49, 46 44, 40 48 Z" fill="${color}" fill-opacity="0.92"/><path d="M40 48 C41 42, 46 40, 48 43 C45 46, 42 47, 40 48 Z" fill="#16a34a"/></g>`;
+          case 'cherry': return `<g><path d="M34 57 C36 47, 40 44, 41 40 M46 57 C45 49, 43 44, 41 40" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="34" cy="60" r="7" fill="${color}"/><circle cx="47" cy="60" r="7" fill="${color}"/></g>`;
+          case 'ice': return `<g stroke="${color}" stroke-width="2.2" stroke-linecap="round"><path d="M40 42 V70 M28 49 L52 63 M52 49 L28 63"/><circle cx="40" cy="56" r="4.5" fill="${color}" fill-opacity="0.25"/></g>`;
+          case 'wave': return `<g fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"><path d="M24 51 Q32 43 40 51 T56 51"/><path d="M24 59 Q32 51 40 59 T56 59"/><path d="M24 67 Q32 59 40 67 T56 67" stroke-opacity="0.65"/></g>`;
+          case 'flower': return `<g fill="${color}" fill-opacity="0.9"><circle cx="40" cy="48" r="5.5"/><circle cx="48" cy="54" r="5.5"/><circle cx="45" cy="63" r="5.5"/><circle cx="35" cy="63" r="5.5"/><circle cx="32" cy="54" r="5.5"/><circle cx="40" cy="56" r="4.2" fill="#fde047"/></g>`;
+          case 'heart': return `<path d="M40 67 C25 57, 25 44, 34 44 C37 44, 39 46, 40 48 C41 46, 43 44, 46 44 C55 44, 55 57, 40 67 Z" fill="${color}" fill-opacity="0.92"/>`;
+          case 'flame': return `<path d="M41 41 C49 49, 53 55, 49 63 C46 68, 36 69, 32 63 C28 57, 32 50, 36 47 C35 51, 37 53, 39 53 C37 48, 39 44, 41 41 Z" fill="${color}"/>`;
+          case 'leaf': return `<g><path d="M29 66 C29 48, 42 42, 53 43 C53 57, 45 67, 29 66 Z" fill="${color}" fill-opacity="0.88"/><path d="M31 64 L48 48" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/></g>`;
+          case 'star': return `<path d="M40 41 L44 51 L55 52 L46.5 59 L49 69 L40 63.5 L31 69 L33.5 59 L25 52 L36 51 Z" fill="${color}"/>`;
+          default: return `<path d="M43 40 L31 58 H40 L37 72 L49 53 H40 Z" fill="${color}"/>`;
+        }
+      }
+
+      function renderCanSVG(drink, width = 80, height = 118) {
+        const uid = `c${++svgSeq}`;
+        const c1 = drink.c1 || '#10b981';
+        const c2 = drink.c2 || '#fef08a';
+        const shortBrand = (drink.brand || 'CAN').slice(0, 10).toUpperCase();
+        const lightHexes = ['#f8fafc','#f1f5f9','#fff7ed','#fefce8','#fdf2f8','#f0f9ff','#ecfeff','#f0fdf4','#fff1f2','#fffbeb','#fef3c7','#e2e8f0','#f5f3ff','#eff6ff'];
+        const isLightBody = drink.style === 'clean' || lightHexes.includes(c1.toLowerCase());
+        const isSplit = drink.style === 'split';
+        const isSlim = drink.brand === 'Red Bull' || drink.brand === 'Celsius';
+        const canX = isSlim ? 18 : 14;
+        const canW = isSlim ? 44 : 52;
+        const rx = isSlim ? 7 : 8;
+
+        return `<svg viewBox="0 0 80 116" width="${width}" height="${height}" class="drop-shadow-md select-none" aria-hidden="true">
+          <defs>
+            <linearGradient id="${uid}_body" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="${c1}" stop-opacity="0.95"/>
+              <stop offset="52%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0.28"/>
+            </linearGradient>
+            <linearGradient id="${uid}_rim" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#94a3b8"/>
+              <stop offset="35%" stop-color="#f8fafc"/>
+              <stop offset="70%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#64748b"/>
+            </linearGradient>
+            <linearGradient id="${uid}_sheen" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+              <stop offset="22%" stop-color="#ffffff" stop-opacity="0.32"/>
+              <stop offset="38%" stop-color="#ffffff" stop-opacity="0.06"/>
+              <stop offset="76%" stop-color="#000000" stop-opacity="0"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0.28"/>
+            </linearGradient>
+            <clipPath id="${uid}_clip"><rect x="${canX}" y="12" width="${canW}" height="92" rx="${rx}"/></clipPath>
+          </defs>
+          <ellipse cx="40" cy="109" rx="${canW * 0.44}" ry="3.5" fill="#000000" fill-opacity="0.2"/>
+          <path d="M${canX + 4} 102 H${canX + canW - 4} Q${canX + canW - 6} 108 40 108 Q${canX + 6} 108 ${canX + 4} 102 Z" fill="url(#${uid}_rim)"/>
+          <g clip-path="url(#${uid}_clip)">
+            <rect x="${canX}" y="12" width="${canW}" height="92" fill="url(#${uid}_body)"/>
+            ${isSplit ? `<rect x="${canX + canW / 2}" y="12" width="${canW / 2}" height="92" fill="${c2}"/><rect x="${canX}" y="12" width="${canW / 2}" height="92" fill="${c1}"/>` : `<path d="M${canX - 4} 68 Q40 58 ${canX + canW + 4} 72 L${canX + canW + 4} 106 L${canX - 4} 106 Z" fill="${c2}" fill-opacity="${isLightBody ? '0.92' : '0.28'}"/><rect x="${canX}" y="22" width="${canW}" height="7" fill="${c2}" fill-opacity="0.88"/>`}
+            <circle cx="${canX + 9}" cy="34" r="1.1" fill="#ffffff" fill-opacity="0.55"/>
+            <circle cx="${canX + canW - 8}" cy="46" r="1.4" fill="#ffffff" fill-opacity="0.45"/>
+            <circle cx="${canX + 11}" cy="84" r="1.2" fill="#ffffff" fill-opacity="0.42"/>
+            <g transform="translate(0, 1)">${iconMarkup(drink.icon, isSplit ? '#dc2626' : c2)}</g>
+            <rect x="${canX + 5}" y="76" width="${canW - 10}" height="14" rx="3" fill="${isLightBody ? '#0f172a' : '#000000'}" fill-opacity="${isLightBody ? '0.08' : '0.32'}"/>
+            <text x="40" y="85.8" text-anchor="middle" font-size="6.6" font-weight="800" letter-spacing="0.5" fill="${isLightBody ? '#0f172a' : '#ffffff'}" font-family="system-ui, -apple-system, sans-serif">${esc(shortBrand)}</text>
+            ${drink.sugarFree ? `<rect x="${canX + 10}" y="93" width="${canW - 20}" height="7.5" rx="2" fill="#ffffff" fill-opacity="0.86"/><text x="40" y="98.6" text-anchor="middle" font-size="4.9" font-weight="800" fill="#0f172a" font-family="system-ui, -apple-system, sans-serif">ZERO</text>` : ''}
+            <rect x="${canX}" y="12" width="${canW}" height="92" fill="url(#${uid}_sheen)"/>
+          </g>
+          <path d="M${canX + 2} 14 Q${canX + 4} 8 40 8 Q${canX + canW - 4} 8 ${canX + canW - 2} 14 Z" fill="url(#${uid}_rim)"/>
+          <ellipse cx="40" cy="12" rx="${canW / 2 - 2}" ry="3" fill="url(#${uid}_rim)" stroke="#64748b" stroke-width="0.6"/>
+          <rect x="37" y="9.8" width="6" height="2.4" rx="1.2" fill="#f8fafc" stroke="#64748b" stroke-width="0.5"/>
+          <rect x="${canX + 8}" y="17" width="3.5" height="82" rx="1.75" fill="#ffffff" fill-opacity="0.22"/>
+        </svg>`;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+      }
+
+      function getBrandsList() {
+        const counts = {}, triedCounts = {};
+        for (const d of allDrinks()) {
+          counts[d.brand] = (counts[d.brand] || 0) + 1;
+          if (getLog(d.id).tried) triedCounts[d.brand] = (triedCounts[d.brand] || 0) + 1;
+        }
+        const preferred = ['Monster', 'Red Bull', 'Celsius', 'Rockstar', 'Tango', 'Mother', 'V Energy', 'Ghost', 'Lucozade', 'Prime'];
+        return Object.keys(counts).sort((a, b) => {
+          const ia = preferred.indexOf(a), ib = preferred.indexOf(b);
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+          return a.localeCompare(b);
+        }).map((name) => ({ name, total: counts[name], tried: triedCounts[name] || 0 }));
+      }
+
+      function getFilteredDrinks() {
+        const q = ui.search.trim().toLowerCase();
+        let list = allDrinks().filter((d) => {
+          const log = getLog(d.id);
+          if (ui.view === 'wishlist' && !log.wishlist) return false;
+          if (ui.brand !== 'All' && d.brand !== ui.brand) return false;
+          if (ui.status === 'tried' && !log.tried) return false;
+          if (ui.status === 'untried' && log.tried) return false;
+          if (ui.status === 'withphoto' && !photoCache[d.id]) return false;
+          if (ui.status === 'sugarfree' && !d.sugarFree) return false;
+          if (ui.status === 'custom' && !d.custom) return false;
+          if (q) {
+            const hay = `${d.brand} ${d.name} ${d.desc} ${d.region} ${d.category} ${log.location} ${log.notes}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        list.sort((a, b) => {
+          const la = getLog(a.id), lb = getLog(b.id);
+          if (ui.sort === 'name') return a.name.localeCompare(b.name);
+          if (ui.sort === 'rating') return (lb.rating - la.rating) || a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name);
+          if (ui.sort === 'recent') return (lb.updatedAt - la.updatedAt) || (Number(lb.tried) - Number(la.tried));
+          if (ui.sort === 'untried') return (Number(la.tried) - Number(lb.tried)) || a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name);
+          return a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name);
+        });
+        return list;
+      }
+
+      function renderHeader() {
+        const drinks = allDrinks();
+        const total = drinks.length;
+        let tried = 0, wish = 0;
+        const countrySet = new Set();
+        for (const d of drinks) {
+          const l = getLog(d.id);
+          if (l.tried) tried++;
+          if (l.wishlist) wish++;
+          if (l.location && l.location.trim()) countrySet.add(l.location.trim().toLowerCase());
+        }
+        const pct = total ? Math.round((tried / total) * 100) : 0;
+        document.getElementById('headerSubtitle').textContent = `${total} flavors worldwide · snap photos & log finds`;
+        document.getElementById('headerProgressBar').style.width = `${pct}%`;
+        document.getElementById('headerProgressText').textContent = `${tried} / ${total} tried`;
+        document.getElementById('navWishlistCount').textContent = wish;
+        document.getElementById('headerCountriesPill').textContent = `${countrySet.size} ${countrySet.size === 1 ? 'country' : 'countries'}`;
+
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const active = btn.dataset.view === ui.view;
+          btn.className = `nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+            active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          }`;
+        });
+      }
+
+      function renderBrandStrip() {
+        const strip = document.getElementById('brandStrip');
+        const total = allDrinks().length;
+        const allTried = allDrinks().filter((d) => getLog(d.id).tried).length;
+
+        const pills = [`<button type="button" data-brand="All" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+          ui.brand === 'All' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]/50'
+        }">All <span class="opacity-70 tabular-nums">${allTried}/${total}</span></button>`];
+
+        for (const b of getBrandsList()) {
+          const dot = (BRAND_META[b.name] || BRAND_META.Other).dot;
+          const active = ui.brand === b.name;
+          pills.push(`<button type="button" data-brand="${esc(b.name)}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+            active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]/50'
+          }"><span class="w-2 h-2 rounded-full shrink-0" style="background:${dot}"></span><span>${esc(b.name)}</span><span class="opacity-70 tabular-nums">${b.tried}/${b.total}</span></button>`);
+        }
+        strip.innerHTML = pills.join('');
+        strip.querySelectorAll('button').forEach((btn) => btn.addEventListener('click', () => {
+          ui.brand = btn.dataset.brand; renderBrandStrip(); renderGrid();
+        }));
+      }
+
+      function renderGrid() {
+        const list = getFilteredDrinks();
+        const grid = document.getElementById('drinkGrid');
+        const empty = document.getElementById('emptyState');
+        document.getElementById('btnClearFilters').classList.toggle('hidden', ui.brand === 'All' && ui.search.trim() === '' && ui.status === 'all');
+        document.getElementById('resultsCount').textContent = `Showing ${list.length} ${ui.view === 'wishlist' ? 'saved in wishlist' : 'drinks'}`;
+
+        if (!list.length) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        grid.innerHTML = list.map((d) => {
+          const log = getLog(d.id);
+          const photo = photoCache[d.id];
+          const stars = log.rating > 0 ? '★'.repeat(log.rating) + '<span class="opacity-25">' + '★'.repeat(5 - log.rating) + '</span>' : '';
+
+          return `<article class="drink-card group relative flex flex-col bg-[var(--card)] border ${log.tried ? 'tried-card border-[var(--success)]/50' : 'border-[var(--border)] hover:border-[var(--primary)]/50'} rounded-2xl overflow-hidden transition cursor-pointer" data-id="${esc(d.id)}">
+            <div class="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between pointer-events-none">
+              <button type="button" data-action="wish" data-id="${esc(d.id)}" title="${log.wishlist ? 'Remove from wishlist' : 'Save to wishlist'}" aria-label="Wishlist" class="pointer-events-auto w-7 h-7 rounded-full flex items-center justify-center text-sm bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] transition hover:scale-110 cursor-pointer ${log.wishlist ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)] hover:text-[var(--error)]'}">
+                ${log.wishlist ? '♥' : '♡'}
+              </button>
+              <button type="button" data-action="tick" data-id="${esc(d.id)}" title="${log.tried ? 'Marked as tried (tap to undo)' : 'Tick off as tried!'}" aria-label="${log.tried ? 'Mark untried' : 'Mark tried'}" class="pointer-events-auto w-8 h-8 rounded-full flex items-center justify-center border shadow-sm transition active:scale-90 cursor-pointer ${
+                log.tried ? 'bg-[var(--success)] text-white border-[var(--success)] pop-in' : 'bg-[var(--card)]/95 text-[var(--muted-foreground)] border-[var(--border)] hover:border-[var(--success)] hover:text-[var(--success)]'
+              }">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7.2L5.8 10L11 4.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+
+            <div class="relative pt-7 pb-3 px-3 flex items-center justify-center bg-[var(--background)]/55 min-h-[154px]">
+              ${photo
+                ? `<div class="can-stage w-24 h-28 rounded-xl overflow-hidden shadow-md border border-[var(--border)] bg-[var(--card)]"><img src="${photo}" alt="${esc(d.name)}" class="w-full h-full object-cover" /></div>`
+                : `<div class="can-stage">${renderCanSVG(d, 78, 114)}</div>`
+              }
+              ${photo ? `<span class="absolute bottom-2 left-2.5 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)]">📷</span>` : (d.custom ? `<span class="absolute bottom-2 left-2.5 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-[var(--primary)]/15 text-[var(--primary)]">Custom</span>` : '')}
+              ${d.region ? `<span class="absolute bottom-2 right-2.5 px-1.5 py-0.5 rounded-md text-xs font-medium bg-[var(--card)]/95 border border-[var(--border)] text-[var(--muted-foreground)] max-w-[92px] truncate">${esc(d.region)}</span>` : ''}
+            </div>
+
+            <div class="flex-1 p-3 flex flex-col justify-between gap-1.5">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] truncate">${esc(d.brand)} · ${esc(d.category)}</p>
+                <h3 class="text-sm font-bold leading-snug line-clamp-2 mt-0.5">${esc(d.name)}</h3>
+              </div>
+              <div class="flex items-center justify-between gap-1 pt-1 min-h-[20px]">
+                ${log.tried
+                  ? `<span class="text-xs text-[var(--warning)] tracking-tight leading-none">${stars || '<span class="text-[var(--success)] font-semibold">✓ Tried</span>'}</span>`
+                  : `<span class="text-xs text-[var(--muted-foreground)] truncate">${d.sugarFree ? 'Zero sugar' : esc(d.size || '')}</span>`
+                }
+                ${log.location ? `<span class="text-xs text-[var(--muted-foreground)] truncate max-w-[92px]">📍 ${esc(log.location)}</span>` : `<span class="text-xs text-[var(--muted-foreground)]">${esc(d.size || '')}</span>`}
+              </div>
+            </div>
+          </article>`;
+        }).join('');
+
+        grid.querySelectorAll('.drink-card').forEach((card) => {
+          card.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (btn) {
+              e.stopPropagation();
+              if (btn.dataset.action === 'tick') toggleQuickTried(btn.dataset.id);
+              if (btn.dataset.action === 'wish') toggleQuickWish(btn.dataset.id);
+              return;
+            }
+            openDetailModal(card.dataset.id);
+          });
+        });
+      }
+
+      function toggleQuickTried(id) {
+        const drink = allDrinks().find((d) => d.id === id);
+        if (!drink) return;
+        const log = { ...getLog(id) };
+        log.tried = !log.tried;
+        log.updatedAt = Date.now();
+        if (log.tried && !log.date) log.date = todayISO();
+        state.logs[id] = log;
+        saveState(); renderAll();
+        showToast(log.tried ? `Ticked off ${drink.name}!` : `Unchecked ${drink.name}`);
+      }
+
+      function toggleQuickWish(id) {
+        const drink = allDrinks().find((d) => d.id === id);
+        if (!drink) return;
+        const log = { ...getLog(id) };
+        log.wishlist = !log.wishlist;
+        log.updatedAt = Date.now();
+        state.logs[id] = log;
+        saveState(); renderAll();
+        showToast(log.wishlist ? `Added ${drink.name} to wishlist` : `Removed from wishlist`);
+      }
+
+      // ─────────── STATS & FUN GRAPHS ───────────
+      function renderPassport() {
+        const drinks = allDrinks();
+        const triedDrinks = drinks.filter((d) => getLog(d.id).tried);
+        const pct = drinks.length ? Math.round((triedDrinks.length / drinks.length) * 100) : 0;
+        const photoCount = Object.keys(photoCache).length;
+
+        document.getElementById('statTried').textContent = triedDrinks.length;
+        document.getElementById('statPercent').textContent = `${pct}% of ${drinks.length} drinks`;
+
+        const rated = triedDrinks.filter((d) => getLog(d.id).rating > 0);
+        document.getElementById('statAvgRating').textContent = rated.length ? `${(rated.reduce((s, d) => s + getLog(d.id).rating, 0) / rated.length).toFixed(1)} ★` : '—';
+        document.getElementById('statRatedCount').textContent = `${rated.length} rated`;
+
+        // Countries
+        const countryCounts = {};
+        for (const d of drinks) {
+          const loc = (getLog(d.id).location || '').trim();
+          if (loc) countryCounts[loc] = (countryCounts[loc] || 0) + 1;
+        }
+        const countries = Object.entries(countryCounts).sort((a, b) => b[1] - a[1]);
+        document.getElementById('statCountries').textContent = countries.length;
+        document.getElementById('statTopCountry').textContent = countries.length ? `Top: ${countries[0][0]} (${countries[0][1]})` : 'Log a country!';
+        document.getElementById('statPhotos').textContent = photoCount;
+
+        // 1. Monthly Activity Bar Chart (last 6 months)
+        const now = new Date();
+        const months = [];
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const label = d.toLocaleString('en', { month: 'short' });
+          months.push({ key, label, count: 0 });
+        }
+        for (const d of triedDrinks) {
+          const dt = getLog(d.id).date || '';
+          const m = months.find((x) => dt.startsWith(x.key));
+          if (m) m.count++;
+        }
+        const maxMonth = Math.max(1, ...months.map((m) => m.count));
+        const total6m = months.reduce((s, m) => s + m.count, 0);
+        document.getElementById('monthPeakBadge').textContent = `${total6m} in 6 months`;
+        document.getElementById('monthlyChart').innerHTML = months.map((m) => {
+          const h = Math.round((m.count / maxMonth) * 100);
+          return `<div class="flex-1 flex flex-col items-center justify-end h-full gap-1.5 min-w-0">
+            <span class="text-xs font-bold tabular-nums ${m.count ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${m.count}</span>
+            <div class="w-full max-w-[44px] flex-1 flex items-end">
+              <div class="w-full rounded-t-lg transition-all duration-500 ${m.count ? 'bg-[var(--primary)]' : 'bg-[var(--background)] border border-[var(--border)]'}" style="height:${m.count ? Math.max(10, h) : 6}%"></div>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)] font-medium">${m.label}</span>
+          </div>`;
+        }).join('');
+
+        // 2. Sugar-Free vs Regular Donut SVG
+        const sfCount = triedDrinks.filter((d) => d.sugarFree).length;
+        const regCount = triedDrinks.length - sfCount;
+        const totalTried = triedDrinks.length;
+        const r = 42, circ = 2 * Math.PI * r;
+        const sfArc = totalTried ? (sfCount / totalTried) * circ : 0;
+        const regArc = totalTried ? (regCount / totalTried) * circ : 0;
+
+        document.getElementById('sugarDonut').innerHTML = `<svg width="124" height="124" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--background)" stroke-width="16"/>
+          ${totalTried ? `
+            <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--success)" stroke-width="16" stroke-dasharray="${sfArc} ${circ}" stroke-dashoffset="0" transform="rotate(-90 60 60)" stroke-linecap="butt"/>
+            <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--chart-2, #f59e0b)" stroke-width="16" stroke-dasharray="${regArc} ${circ}" stroke-dashoffset="-${sfArc}" transform="rotate(-90 60 60)" stroke-linecap="butt"/>
+          ` : ''}
+          <text x="60" y="57" text-anchor="middle" font-size="18" font-weight="800" fill="var(--foreground)">${totalTried}</text>
+          <text x="60" y="72" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">tried</text>
+        </svg>`;
+        document.getElementById('sugarLegend').innerHTML = `
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--success)]"></span>Zero ${sfCount}</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:var(--chart-2, #f59e0b)"></span>Regular ${regCount}</span>`;
+
+        // 3. Rating Distribution Histogram
+        const starCounts = [0, 0, 0, 0, 0, 0];
+        for (const d of rated) starCounts[getLog(d.id).rating]++;
+        const maxStar = Math.max(1, ...starCounts);
+        document.getElementById('ratingChart').innerHTML = [5, 4, 3, 2, 1].map((s) => {
+          const cnt = starCounts[s];
+          const w = Math.round((cnt / maxStar) * 100);
+          return `<div class="flex items-center gap-2.5 text-xs">
+            <span class="w-8 font-bold text-[var(--warning)] tabular-nums shrink-0">${s} ★</span>
+            <div class="flex-1 h-3 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+              <div class="h-full rounded-full bg-[var(--warning)] transition-all duration-300" style="width:${cnt ? Math.max(4, w) : 0}%"></div>
+            </div>
+            <span class="w-7 text-right text-[var(--muted-foreground)] font-semibold tabular-nums">${cnt}</span>
+          </div>`;
+        }).join('');
+
+        // 4. Top Countries Leaderboard
+        const countryChart = document.getElementById('countryChart');
+        if (!countries.length) {
+          countryChart.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-6 text-center">Add a country when logging drinks to see your travel leaderboard!</p>`;
+        } else {
+          const maxC = countries[0][1];
+          countryChart.innerHTML = countries.slice(0, 6).map(([name, cnt], idx) => {
+            const w = Math.round((cnt / maxC) * 100);
+            return `<div class="flex items-center gap-2.5 text-xs">
+              <span class="w-5 text-[var(--muted-foreground)] font-bold tabular-nums">#${idx + 1}</span>
+              <span class="w-24 font-semibold truncate">${esc(name)}</span>
+              <div class="flex-1 h-3 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+                <div class="h-full rounded-full bg-[var(--primary)] transition-all duration-300" style="width:${Math.max(8, w)}%"></div>
+              </div>
+              <span class="w-7 text-right font-semibold tabular-nums">${cnt}</span>
+            </div>`;
+          }).join('');
+        }
+
+        // 5. Collector Badges
+        const brands = getBrandsList();
+        const monTried = (brands.find((b) => b.name === 'Monster') || { tried: 0 }).tried;
+        const fiveStarCount = starCounts[5];
+        const badges = [
+          { icon: '🥂', title: 'First Sip', desc: 'Tick off 1 drink', ok: triedDrinks.length >= 1 },
+          { icon: '🥫', title: 'Can Collector', desc: 'Try 10 flavors', ok: triedDrinks.length >= 10 },
+          { icon: '🔥', title: 'Flavor Hunter', desc: 'Try 25 flavors', ok: triedDrinks.length >= 25 },
+          { icon: '👑', title: 'Halfway Legend', desc: 'Try 50 flavors', ok: triedDrinks.length >= 50 },
+          { icon: '🌍', title: 'Globe Trotter', desc: 'Log 3+ countries', ok: countries.length >= 3 },
+          { icon: '⚡', title: 'Zero Hero', desc: 'Try 5+ sugar-free', ok: sfCount >= 5 },
+          { icon: '🌟', title: '5-Star Critic', desc: 'Award a 5★ rating', ok: fiveStarCount >= 1 },
+          { icon: '📸', title: 'Shutterbug', desc: 'Add your own photo', ok: photoCount >= 1 },
+        ];
+        const unlocked = badges.filter((b) => b.ok).length;
+        document.getElementById('badgeCountText').textContent = `${unlocked} / ${badges.length} unlocked`;
+        document.getElementById('badgesGrid').innerHTML = badges.map((b) => `
+          <div class="rounded-xl p-3 border flex items-center gap-2.5 transition ${b.ok ? 'bg-[var(--background)] border-[var(--success)]/50' : 'bg-[var(--background)]/40 border-[var(--border)] opacity-55'}">
+            <span class="text-xl leading-none">${b.icon}</span>
+            <div class="min-w-0">
+              <p class="text-xs font-bold truncate">${b.title}</p>
+              <p class="text-xs text-[var(--muted-foreground)] truncate">${b.desc}</p>
+            </div>
+          </div>`).join('');
+
+        // Country Stamps
+        const badgeBox = document.getElementById('countryBadges');
+        badgeBox.innerHTML = countries.length
+          ? countries.map(([name, cnt]) => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--background)] border border-[var(--border)]">📍 ${esc(name)} <span class="text-[var(--muted-foreground)] tabular-nums">${cnt}</span></span>`).join('')
+          : `<p class="text-xs text-[var(--muted-foreground)]">Log a country when you try a drink to collect stamps here.</p>`;
+
+        // Brand Progress
+        const topBrand = [...brands].sort((a, b) => b.tried - a.tried)[0];
+        document.getElementById('statTopBrandSub').textContent = topBrand && topBrand.tried > 0 ? `Top brand: ${topBrand.name} (${topBrand.tried})` : 'Snap cans as you go';
+        document.getElementById('brandProgressList').innerHTML = brands.map((b) => {
+          const bpct = b.total ? Math.round((b.tried / b.total) * 100) : 0;
+          const dot = (BRAND_META[b.name] || BRAND_META.Other).dot;
+          return `<div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${dot}"></span>${esc(b.name)}</span>
+              <span class="text-[var(--muted-foreground)] tabular-nums font-medium">${b.tried} / ${b.total} (${bpct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${bpct}%; background:${dot}"></div>
+            </div>
+          </div>`;
+        }).join('');
+
+        // Recent Log
+        const logged = triedDrinks.sort((a, b) => {
+          const da = getLog(a.id).date || '', db = getLog(b.id).date || '';
+          if (da !== db) return db.localeCompare(da);
+          return (getLog(b.id).updatedAt || 0) - (getLog(a.id).updatedAt || 0);
+        });
+        document.getElementById('logTotalBadge').textContent = `${logged.length} ${logged.length === 1 ? 'entry' : 'entries'}`;
+        const listEl = document.getElementById('recentLogList');
+        if (!logged.length) {
+          listEl.innerHTML = `<div class="py-8 text-center text-xs text-[var(--muted-foreground)]">Nothing ticked off yet — tap any checkmark on a drink card to start your travel passport!</div>`;
+          return;
+        }
+        listEl.innerHTML = logged.slice(0, 40).map((d) => {
+          const l = getLog(d.id);
+          const photo = photoCache[d.id];
+          return `<div class="py-3 flex items-center gap-3 cursor-pointer hover:bg-[var(--background)]/60 -mx-2 px-2 rounded-xl transition" data-open-id="${esc(d.id)}">
+            ${photo
+              ? `<img src="${photo}" alt="${esc(d.name)}" class="w-11 h-14 rounded-lg object-cover border border-[var(--border)] shrink-0" />`
+              : `<div class="w-11 h-14 shrink-0 flex items-center justify-center">${renderCanSVG(d, 38, 54)}</div>`
+            }
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-bold truncate">${esc(d.brand)} · ${esc(d.name)}</p>
+                <span class="text-xs text-[var(--muted-foreground)] shrink-0 tabular-nums">${esc(l.date || '')}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs mt-0.5">
+                ${l.rating ? `<span class="text-[var(--warning)]">${'★'.repeat(l.rating)}</span>` : ''}
+                ${l.location ? `<span class="text-[var(--muted-foreground)]">📍 ${esc(l.location)}</span>` : ''}
+              </div>
+              ${l.notes ? `<p class="text-xs text-[var(--muted-foreground)] mt-1 line-clamp-2">${esc(l.notes)}</p>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+        listEl.querySelectorAll('[data-open-id]').forEach((row) => row.addEventListener('click', () => openDetailModal(row.dataset.openId)));
+      }
+
+      // ─────────── DETAIL MODAL ───────────
+      function renderModalVisual() {
+        const drink = allDrinks().find((d) => d.id === ui.activeDrinkId);
+        if (!drink) return;
+        const photo = photoCache[drink.id];
+        const container = document.getElementById('modalCanContainer');
+        if (photo) {
+          container.innerHTML = `<img src="${photo}" alt="${esc(drink.name)}" class="w-full h-full object-cover rounded-xl" />`;
+          document.getElementById('photoUploadLabel').textContent = 'Change';
+          document.getElementById('btnRemovePhoto').classList.remove('hidden');
+        } else {
+          container.innerHTML = renderCanSVG(drink, 92, 134);
+          document.getElementById('photoUploadLabel').textContent = 'Add Photo';
+          document.getElementById('btnRemovePhoto').classList.add('hidden');
+        }
+      }
+
+      function updateModalButtons() {
+        const triedBtn = document.getElementById('modalToggleTried');
+        triedBtn.className = ui.modalTried
+          ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border bg-[var(--success)] text-white border-[var(--success)] transition cursor-pointer'
+          : 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--success)] transition cursor-pointer';
+        triedBtn.innerHTML = ui.modalTried ? '✓ Tried' : '+ Mark as Tried';
+
+        const wishBtn = document.getElementById('modalToggleWish');
+        document.getElementById('modalWishIcon').textContent = ui.modalWish ? '♥' : '♡';
+        wishBtn.className = `inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold border transition cursor-pointer ${
+          ui.modalWish ? 'bg-[var(--error)]/10 text-[var(--error)] border-[var(--error)]/40' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--error)]'
+        }`;
+      }
+
+      function updateStarUI() {
+        const labels = ['Tap to rate', 'Not for me', 'Okay', 'Pretty good', 'Really good', 'All-time favorite!'];
+        document.getElementById('starLabel').textContent = labels[ui.modalRating] || 'Tap to rate';
+        document.querySelectorAll('#starRow .star-btn').forEach((btn) => {
+          btn.style.color = Number(btn.dataset.star) <= ui.modalRating ? 'var(--warning)' : 'var(--border)';
+        });
+      }
+
+      function openDetailModal(id) {
+        const drink = allDrinks().find((d) => d.id === id);
+        if (!drink) return;
+        const log = getLog(id);
+        ui.activeDrinkId = id;
+        ui.modalTried = !!log.tried;
+        ui.modalWish = !!log.wishlist;
+        ui.modalRating = Number(log.rating) || 0;
+
+        document.getElementById('modalBrandBadge').textContent = `${drink.brand} · ${drink.category}`;
+        document.getElementById('modalDrinkName').textContent = drink.name;
+        document.getElementById('modalFlavorDesc').textContent = drink.desc || '';
+        renderModalVisual();
+
+        const tags = [drink.size, drink.region].filter(Boolean);
+        if (drink.sugarFree) tags.unshift('Sugar-Free');
+        document.getElementById('modalTags').innerHTML = tags.map((t) => `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${esc(t)}</span>`).join('');
+
+        document.getElementById('logLocation').value = log.location || '';
+        document.getElementById('logDate').value = log.date || (log.tried ? todayISO() : '');
+        document.getElementById('logNotes').value = log.notes || '';
+        document.getElementById('btnDeleteCustom').classList.toggle('hidden', !drink.custom);
+        updateModalButtons(); updateStarUI();
+        document.getElementById('detailModal').classList.remove('hidden');
+      }
+
+      function closeDetailModal() {
+        document.getElementById('detailModal').classList.add('hidden');
+        ui.activeDrinkId = null;
+      }
+
+      // ─────────── ADD CUSTOM MODAL ───────────
+      function updateAddPreview() {
+        const brand = document.getElementById('addBrand').value.trim() || 'Custom';
+        const name = document.getElementById('addName').value.trim() || 'Mystery Flavor';
+        document.getElementById('previewBrandText').textContent = brand;
+        document.getElementById('previewNameText').textContent = name;
+        const box = document.getElementById('addCanPreview');
+        if (ui.pendingAddPhoto) {
+          box.innerHTML = `<img src="${ui.pendingAddPhoto}" alt="Preview" class="w-full h-full object-cover rounded-xl" />`;
+        } else {
+          box.innerHTML = renderCanSVG({
+            brand, name, c1: document.getElementById('addColor1').value, c2: document.getElementById('addColor2').value,
+            icon: document.getElementById('addIcon').value, sugarFree: document.getElementById('addSugarFree').checked, style: 'vibrant'
+          }, 72, 104);
+        }
+      }
+
+      function openAddModal() {
+        document.getElementById('addForm').reset();
+        ui.pendingAddPhoto = null;
+        document.getElementById('addColor1').value = '#10b981';
+        document.getElementById('addColor2').value = '#fef08a';
+        document.getElementById('addMarkTried').checked = true;
+        updateAddPreview();
+        document.getElementById('addModal').classList.remove('hidden');
+      }
+      function closeAddModal() { document.getElementById('addModal').classList.add('hidden'); ui.pendingAddPhoto = null; }
+
+      function renderAll() {
+        renderHeader();
+        const isPassport = ui.view === 'passport';
+        document.getElementById('viewCatalog').classList.toggle('hidden', isPassport);
+        document.getElementById('viewPassport').classList.toggle('hidden', !isPassport);
+        if (isPassport) renderPassport();
+        else { renderBrandStrip(); renderGrid(); }
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.nav-tab').forEach((btn) => btn.addEventListener('click', () => { ui.view = btn.dataset.view; renderAll(); }));
+        document.getElementById('searchInput').addEventListener('input', (e) => { ui.search = e.target.value; renderGrid(); });
+        document.getElementById('statusFilter').addEventListener('change', (e) => { ui.status = e.target.value; renderGrid(); });
+        document.getElementById('sortFilter').addEventListener('change', (e) => { ui.sort = e.target.value; renderGrid(); });
+
+        const resetFilters = () => {
+          ui.brand = 'All'; ui.search = ''; ui.status = 'all';
+          document.getElementById('searchInput').value = '';
+          document.getElementById('statusFilter').value = 'all';
+          renderBrandStrip(); renderGrid();
+        };
+        document.getElementById('btnClearFilters').addEventListener('click', resetFilters);
+        document.getElementById('btnEmptyClear').addEventListener('click', resetFilters);
+
+        document.getElementById('btnOpenAdd').addEventListener('click', openAddModal);
+        document.getElementById('btnEmptyAdd').addEventListener('click', openAddModal);
+        document.getElementById('btnCloseAdd').addEventListener('click', closeAddModal);
+        document.getElementById('btnCancelAdd').addEventListener('click', closeAddModal);
+        ['addBrand', 'addName', 'addColor1', 'addColor2', 'addIcon', 'addSugarFree'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', updateAddPreview);
+          document.getElementById(id).addEventListener('change', updateAddPreview);
+        });
+
+        document.getElementById('addPhotoInput').addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            ui.pendingAddPhoto = await compressImageFile(file);
+            updateAddPreview();
+            showToast('Photo ready!');
+          } catch { showToast('Could not read that image'); }
+          e.target.value = '';
+        });
+
+        document.getElementById('addForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const brand = document.getElementById('addBrand').value.trim();
+          const name = document.getElementById('addName').value.trim();
+          if (!brand || !name) return;
+          const id = `custom-${Date.now()}`;
+          const newDrink = {
+            id, brand, name,
+            desc: document.getElementById('addDesc').value.trim() || 'Rare travel find!',
+            region: document.getElementById('addRegion').value.trim() || 'Travel',
+            c1: document.getElementById('addColor1').value,
+            c2: document.getElementById('addColor2').value,
+            textCol: '#ffffff', icon: document.getElementById('addIcon').value,
+            sugarFree: document.getElementById('addSugarFree').checked,
+            size: '', category: 'Drink', style: 'vibrant', custom: true,
+          };
+          state.customDrinks.unshift(newDrink);
+          if (ui.pendingAddPhoto) savePhoto(id, ui.pendingAddPhoto);
+          if (document.getElementById('addMarkTried').checked) {
+            state.logs[id] = { tried: true, wishlist: false, rating: 0, location: newDrink.region, date: todayISO(), notes: '', updatedAt: Date.now() };
+          }
+          saveState(); closeAddModal(); ui.view = 'catalog'; ui.brand = 'All'; renderAll();
+          showToast(`Added ${name} to your checklist!`);
+        });
+
+        // Photo upload inside detail modal
+        document.getElementById('modalPhotoInput').addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          const id = ui.activeDrinkId;
+          if (!file || !id) return;
+          try {
+            const dataUrl = await compressImageFile(file);
+            savePhoto(id, dataUrl);
+            renderModalVisual();
+            renderGrid();
+            showToast('Photo saved!');
+          } catch { showToast('Could not read that photo'); }
+          e.target.value = '';
+        });
+
+        document.getElementById('btnRemovePhoto').addEventListener('click', () => {
+          const id = ui.activeDrinkId;
+          if (!id) return;
+          deletePhoto(id);
+          renderModalVisual();
+          renderGrid();
+          showToast('Photo removed');
+        });
+
+        document.getElementById('btnCloseDetail').addEventListener('click', closeDetailModal);
+        document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeDetailModal(); });
+        document.getElementById('addModal').addEventListener('click', (e) => { if (e.target.id === 'addModal') closeAddModal(); });
+
+        document.getElementById('modalToggleTried').addEventListener('click', () => {
+          ui.modalTried = !ui.modalTried;
+          if (ui.modalTried && !document.getElementById('logDate').value) document.getElementById('logDate').value = todayISO();
+          updateModalButtons();
+        });
+        document.getElementById('modalToggleWish').addEventListener('click', () => { ui.modalWish = !ui.modalWish; updateModalButtons(); });
+
+        document.querySelectorAll('#starRow .star-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const v = Number(btn.dataset.star);
+            ui.modalRating = ui.modalRating === v ? 0 : v;
+            if (ui.modalRating > 0 && !ui.modalTried) {
+              ui.modalTried = true;
+              if (!document.getElementById('logDate').value) document.getElementById('logDate').value = todayISO();
+              updateModalButtons();
+            }
+            updateStarUI();
+          });
+        });
+
+        document.querySelectorAll('.loc-chip').forEach((chip) => {
+          chip.addEventListener('click', () => { document.getElementById('logLocation').value = chip.dataset.loc; });
+        });
+
+        document.getElementById('logForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = ui.activeDrinkId;
+          if (!id) return;
+          const loc = document.getElementById('logLocation').value.trim();
+          const date = document.getElementById('logDate').value;
+          const notes = document.getElementById('logNotes').value.trim();
+          const autoTried = ui.modalTried || ui.modalRating > 0 || notes.length > 0;
+          state.logs[id] = {
+            tried: autoTried, wishlist: ui.modalWish, rating: ui.modalRating,
+            location: loc, date: autoTried ? (date || todayISO()) : date, notes, updatedAt: Date.now()
+          };
+          saveState(); closeDetailModal(); renderAll();
+          showToast('Saved to your drink log!');
+        });
+
+        document.getElementById('btnClearLog').addEventListener('click', () => {
+          const id = ui.activeDrinkId;
+          if (!id) return;
+          delete state.logs[id];
+          saveState(); closeDetailModal(); renderAll();
+          showToast('Entry cleared');
+        });
+
+        document.getElementById('btnDeleteCustom').addEventListener('click', () => {
+          const id = ui.activeDrinkId;
+          if (!id) return;
+          state.customDrinks = state.customDrinks.filter((d) => d.id !== id);
+          delete state.logs[id];
+          deletePhoto(id);
+          saveState(); closeDetailModal(); renderAll();
+          showToast('Custom drink deleted');
+        });
+
+        document.getElementById('btnExport').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = `canquest-backup-${todayISO()}.json`; a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup downloaded!');
+        });
+
+        document.getElementById('inputImport').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              if (parsed && typeof parsed === 'object') {
+                state.logs = parsed.logs || {};
+                state.customDrinks = Array.isArray(parsed.customDrinks) ? parsed.customDrinks : [];
+                saveState(); renderAll();
+                showToast('Backup restored!');
+              }
+            } catch { showToast('Could not read that JSON file'); }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') { closeDetailModal(); closeAddModal(); }
+        });
+      }
+
+      async function init() {
+        loadState();
+        bindEvents();
+        renderAll(); // render immediately while photos load
+        await openPhotoDB();
+        await loadAllPhotos();
+        if (Object.keys(photoCache).length) renderAll();
+      }
+
+      init();
+    })();
+  </script>
+
+  <script>
+    (() => {
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('btnInstallApp');
+      const installModal = document.getElementById('installModal');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      if (isStandalone && installBtn) {
+        installBtn.classList.add('hidden');
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) installBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        if (installBtn) installBtn.classList.add('hidden');
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+          } else if (installModal) {
+            installModal.classList.remove('hidden');
+          }
+        });
+      }
+
+      const closeInstall = () => installModal && installModal.classList.add('hidden');
+      document.getElementById('btnCloseInstall')?.addEventListener('click', closeInstall);
+      document.getElementById('btnOkInstall')?.addEventListener('click', closeInstall);
+      installModal?.addEventListener('click', (e) => { if (e.target === installModal) closeInstall(); });
+    })();
+  </script>
+</body>
+</html>

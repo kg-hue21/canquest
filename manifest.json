@@ -1,0 +1,26 @@
+{
+  "name": "CanQuest — Travel Drink Checklist",
+  "short_name": "CanQuest",
+  "description": "Track every flavor of Monster, Red Bull, Celsius, Rockstar, Tango, Mother and more as you travel. Snap photos, rate flavors, and view stats.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "categories": ["lifestyle", "travel", "food"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
