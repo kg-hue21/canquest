@@ -118,7 +118,7 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <button id="btnInstallApp" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">
+          <button id="btnInstallApp" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)]/50 hover:border-[var(--primary)] transition cursor-pointer">
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>Install</span>
           </button>
@@ -581,8 +581,9 @@
         </div>
         <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
           <p class="font-bold text-[var(--foreground)]">Android (Chrome)</p>
-          <p>1. Tap the <strong>⋮ menu</strong> in the top-right corner.</p>
-          <p>2. Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+          <p>1. Make sure you opened the link in <strong>Chrome</strong> (not an in-app browser).</p>
+          <p>2. Tap the <strong>⋮ menu</strong> in the top-right corner.</p>
+          <p>3. Tap <strong>Add to Home screen</strong> → <strong>Install</strong> (or <strong>Create shortcut</strong>).</p>
         </div>
       </div>
       <button id="btnOkInstall" type="button" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Got it!</button>
@@ -1783,7 +1784,8 @@
       const installModal = document.getElementById('installModal');
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
-      if (isStandalone && installBtn) {
+      // Only hide if literally running as an installed app without browser chrome
+      if (installBtn && window.navigator.standalone === true) {
         installBtn.classList.add('hidden');
       }
 
