@@ -1046,55 +1046,266 @@
         const uid = `c${++svgSeq}`;
         const c1 = drink.c1 || '#10b981';
         const c2 = drink.c2 || '#fef08a';
-        const shortBrand = (drink.brand || 'CAN').slice(0, 10).toUpperCase();
-        const lightHexes = ['#f8fafc','#f1f5f9','#fff7ed','#fefce8','#fdf2f8','#f0f9ff','#ecfeff','#f0fdf4','#fff1f2','#fffbeb','#fef3c7','#e2e8f0','#f5f3ff','#eff6ff'];
-        const isLightBody = drink.style === 'clean' || lightHexes.includes(c1.toLowerCase());
-        const isSplit = drink.style === 'split';
-        const isSlim = drink.brand === 'Red Bull' || drink.brand === 'Celsius';
-        const canX = isSlim ? 18 : 14;
-        const canW = isSlim ? 44 : 52;
-        const rx = isSlim ? 7 : 8;
+        const brand = drink.brand || 'CAN';
+        const name = (drink.name || '').trim();
+        const cat = (drink.category || '').toUpperCase();
+        const isDarkHex = (hex) => {
+          const h = String(hex || '').replace('#', '');
+          if (h.length !== 6) return false;
+          const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+          return (r * 0.299 + g * 0.587 + b * 0.114) < 128;
+        };
+        const shortFlavor = (str, max = 11) => {
+          const s = str.replace(/Sparkling\s+/i, '').replace(/Original\s+/i, '').replace(/Edition/i, '').replace(/\(.*?\)/g, '').replace(/.*·\s*/, '').trim();
+          return (s || str).slice(0, max).toUpperCase();
+        };
+        const flav1 = shortFlavor(name, 11);
+        const words = name.replace(/Sparkling\s+/i, '').replace(/\(.*?\)/g, '').replace(/.*·\s*/, '').trim().split(/\s+/);
+        const lineA = (words[0] || '').slice(0, 9).toUpperCase();
+        const lineB = (words.slice(1).join(' ') || '').slice(0, 10).toUpperCase();
 
-        return `<svg viewBox="0 0 80 116" width="${width}" height="${height}" class="drop-shadow-md select-none" aria-hidden="true">
-          <defs>
-            <linearGradient id="${uid}_body" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="${c1}" stop-opacity="0.95"/>
-              <stop offset="52%" stop-color="${c1}"/>
-              <stop offset="100%" stop-color="#000000" stop-opacity="0.28"/>
-            </linearGradient>
-            <linearGradient id="${uid}_rim" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#94a3b8"/>
-              <stop offset="35%" stop-color="#f8fafc"/>
-              <stop offset="70%" stop-color="#cbd5e1"/>
-              <stop offset="100%" stop-color="#64748b"/>
-            </linearGradient>
-            <linearGradient id="${uid}_sheen" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-              <stop offset="22%" stop-color="#ffffff" stop-opacity="0.32"/>
-              <stop offset="38%" stop-color="#ffffff" stop-opacity="0.06"/>
-              <stop offset="76%" stop-color="#000000" stop-opacity="0"/>
-              <stop offset="100%" stop-color="#000000" stop-opacity="0.28"/>
-            </linearGradient>
-            <clipPath id="${uid}_clip"><rect x="${canX}" y="12" width="${canW}" height="92" rx="${rx}"/></clipPath>
-          </defs>
-          <ellipse cx="40" cy="109" rx="${canW * 0.44}" ry="3.5" fill="#000000" fill-opacity="0.2"/>
-          <path d="M${canX + 4} 102 H${canX + canW - 4} Q${canX + canW - 6} 108 40 108 Q${canX + 6} 108 ${canX + 4} 102 Z" fill="url(#${uid}_rim)"/>
+        // Shared SVG chrome defs
+        const defs = (canX, canW, rx, bodyStop1 = c1, bodyStop2 = c1) => `<defs>
+          <linearGradient id="${uid}_b" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="${bodyStop1}" stop-opacity="0.96"/>
+            <stop offset="28%" stop-color="${bodyStop2}"/>
+            <stop offset="65%" stop-color="${bodyStop1}"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0.34"/>
+          </linearGradient>
+          <linearGradient id="${uid}_rim" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#64748b"/>
+            <stop offset="28%" stop-color="#f8fafc"/>
+            <stop offset="55%" stop-color="#cbd5e1"/>
+            <stop offset="85%" stop-color="#e2e8f0"/>
+            <stop offset="100%" stop-color="#475569"/>
+          </linearGradient>
+          <linearGradient id="${uid}_sheen" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#000000" stop-opacity="0.16"/>
+            <stop offset="18%" stop-color="#ffffff" stop-opacity="0.34"/>
+            <stop offset="32%" stop-color="#ffffff" stop-opacity="0.05"/>
+            <stop offset="78%" stop-color="#000000" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0.28"/>
+          </linearGradient>
+          <linearGradient id="${uid}_cg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c2}"/>
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.85"/>
+          </linearGradient>
+          <clipPath id="${uid}_clip"><rect x="${canX}" y="11" width="${canW}" height="94" rx="${rx}"/></clipPath>
+        </defs>`;
+
+        const canChrome = (canX, canW, rx, topY = 11) => `
+          <path d="M${canX + 3} ${topY + 92} H${canX + canW - 3} Q${canX + canW - 6} ${topY + 99} 40 ${topY + 99} Q${canX + 6} ${topY + 99} ${canX + 3} ${topY + 92} Z" fill="url(#${uid}_rim)"/>
+          <path d="M${canX + 1.5} ${topY + 3} Q${canX + 4} ${topY - 4} 40 ${topY - 4} Q${canX + canW - 4} ${topY - 4} ${canX + canW - 1.5} ${topY + 3} Z" fill="url(#${uid}_rim)"/>
+          <ellipse cx="40" cy="${topY + 1}" rx="${canW / 2 - 2}" ry="2.4" fill="url(#${uid}_rim)" stroke="#64748b" stroke-width="0.5"/>
+          <rect x="37.5" y="${topY - 0.5}" width="5" height="2" rx="1" fill="#f8fafc" stroke="#64748b" stroke-width="0.4"/>
+        `;
+
+        // ─── 1. CELSIUS (Slim white body, °C logo, CELSIUS / LIVE FIT, flavor banner, metallic footer) ───
+        if (brand === 'Celsius') {
+          const isEss = cat === 'ESSENTIALS';
+          const canX = isEss ? 15 : 19, canW = isEss ? 50 : 42, rx = 6;
+          const bodyBase = isEss ? c1 : '#f8fafc';
+          const ink = isEss ? '#ffffff' : '#0f172a';
+          const accent = c2;
+          return `<svg viewBox="0 0 80 116" width="${width}" height="${height}" class="drop-shadow-lg select-none" aria-hidden="true">
+            ${defs(canX, canW, rx, bodyBase, bodyBase)}
+            <ellipse cx="40" cy="111" rx="${canW * 0.42}" ry="3" fill="#000" fill-opacity="0.22"/>
+            <g clip-path="url(#${uid}_clip)">
+              <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_b)"/>
+              <!-- Top flavor micro label -->
+              <text x="40" y="19" text-anchor="middle" font-size="3.6" font-weight="800" fill="${accent}" font-family="system-ui, sans-serif">${esc(flav1)}</text>
+              <!-- Iconic °C Logo -->
+              <circle cx="${canX + 10.5}" cy="26.5" r="2.4" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+              <path d="M49 26 C44 21, 33 22, 32 32 C31 41, 41 44, 48 39 L45 36 C41 39, 36 37, 36.5 32 C37 28, 41 26, 46 28.5 Z" fill="#94a3b8"/>
+              <path d="M49 26 C45 21.5, 36 22, 33 27.5 C36 27, 42 26, 49 26 Z" fill="url(#${uid}_cg)"/>
+              <!-- CELSIUS LIVE FIT -->
+              <text x="40" y="51.5" text-anchor="middle" font-size="${isEss ? '7.2' : '6.8'}" font-weight="900" letter-spacing="0.3" fill="${ink}" font-family="system-ui, sans-serif">CELSIUS</text>
+              <text x="44" y="56" text-anchor="middle" font-size="3.4" font-weight="800" letter-spacing="0.5" fill="${isEss ? '#fef08a' : accent}" font-family="system-ui, sans-serif">LIVE FIT</text>
+              <!-- Stylized flavor wave & title -->
+              <path d="M${canX - 2} 69 Q40 62 ${canX + canW + 2} 68 L${canX + canW + 2} 77 L${canX - 2} 77 Z" fill="${accent}" fill-opacity="0.88"/>
+              <text x="40" y="65.5" text-anchor="middle" font-size="6.4" font-weight="900" transform="skewX(-8)" fill="${isEss ? '#fff' : accent}" font-family="system-ui, sans-serif">${esc(lineA)}</text>
+              ${lineB ? `<text x="40" y="72.8" text-anchor="middle" font-size="4.8" font-weight="800" fill="#ffffff" font-family="system-ui, sans-serif">${esc(lineB)}</text>` : ''}
+              <!-- Metallic grey band + 0 SUGAR badge -->
+              <rect x="${canX}" y="77" width="${canW}" height="12.5" fill="url(#${uid}_rim)"/>
+              <rect x="${canX}" y="77" width="7" height="12.5" fill="${accent}"/>
+              <rect x="${canX + 7}" y="92.5" width="7" height="8.5" rx="1.8" fill="#0f172a"/>
+              <text x="${canX + 10.5}" y="97.2" text-anchor="middle" font-size="4.6" font-weight="900" fill="#fff" font-family="system-ui, sans-serif">0</text>
+              <text x="${canX + 10.5}" y="100" text-anchor="middle" font-size="2.1" font-weight="800" fill="#e2e8f0" font-family="system-ui, sans-serif">SUGAR</text>
+              <circle cx="${canX + 21}" cy="96.5" r="3.2" fill="none" stroke="${isEss ? '#fff' : '#64748b'}" stroke-width="0.7"/>
+              <circle cx="${canX + 28}" cy="96.5" r="3.2" fill="none" stroke="${isEss ? '#fff' : '#64748b'}" stroke-width="0.7"/>
+              <circle cx="${canX + 35}" cy="96.5" r="3.2" fill="none" stroke="${isEss ? '#fff' : '#64748b'}" stroke-width="0.7"/>
+              <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_sheen)"/>
+            </g>
+            ${canChrome(canX, canW, rx)}
+          </svg>`;
+        }
+
+        // ─── 2. RED BULL (Ultra slim, iconic split silver/blue OR satin color edition, golden sun + red bulls) ───
+        if (brand === 'Red Bull') {
+          const canX = 20, canW = 40, rx = 5.5;
+          const isSplit = drink.style === 'split';
+          const isDark = isDarkHex(c1);
+          const lblCol = isSplit ? '#dc2626' : (isDark ? '#ffffff' : '#0f172a');
+          return `<svg viewBox="0 0 80 116" width="${width}" height="${height}" class="drop-shadow-lg select-none" aria-hidden="true">
+            ${defs(canX, canW, rx, c1, c1)}
+            <ellipse cx="40" cy="111" rx="17" ry="2.8" fill="#000" fill-opacity="0.22"/>
+            <g clip-path="url(#${uid}_clip)">
+              ${isSplit ? `
+                <!-- Classic 2x2 diagonal quadrant Red Bull split -->
+                <rect x="${canX}" y="11" width="20" height="46" fill="${c1}"/>
+                <rect x="40" y="11" width="20" height="46" fill="${c2}"/>
+                <rect x="${canX}" y="57" width="20" height="48" fill="${c2}"/>
+                <rect x="40" y="57" width="20" height="48" fill="${c1}"/>
+              ` : `
+                <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_b)"/>
+                <rect x="${canX}" y="11" width="${canW}" height="11" fill="${c2}" fill-opacity="0.92"/>
+                <text x="40" y="18.8" text-anchor="middle" font-size="3.6" font-weight="900" letter-spacing="0.3" fill="#0f172a" font-family="system-ui, sans-serif">${esc(cat === 'SEASONAL' ? name.split('·')[0].trim().toUpperCase() : 'THE EDITION')}\</text>
+              `}
+              <!-- Top Red Bull Wordmark -->
+              <text x="40" y="34" text-anchor="middle" font-size="7.6" font-weight="900" fill="${isSplit ? '#dc2626' : lblCol}" font-family="system-ui, sans-serif">Red Bull</text>
+              <!-- Golden Sun + Twin Charging Bulls Emblem -->
+              <circle cx="40" cy="53" r="9.5" fill="#facc15"/>
+              <path d="M26 55 L34 49.5 L39.5 53 L34 55.5 L30 57.5 Z" fill="#dc2626"/>
+              <path d="M54 55 L46 49.5 L40.5 53 L46 55.5 L50 57.5 Z" fill="#dc2626"/>
+              <path d="M38 52 L40 50 L42 52 L40 54 Z" fill="#f97316"/>
+              <!-- Bottom Flavor Banner -->
+              <rect x="${canX + 3}" y="72" width="${canW - 6}" height="17" rx="2.5" fill="#000" fill-opacity="${isSplit ? '0.12' : '0.28'}"/>
+              <text x="40" y="79.5" text-anchor="middle" font-size="5.2" font-weight="900" fill="${isSplit ? '#0f172a' : '#fff'}" font-family="system-ui, sans-serif">${esc(lineA)}</text>
+              ${lineB ? `<text x="40" y="85.8" text-anchor="middle" font-size="3.8" font-weight="800" fill="${isSplit ? '#1e293b' : '#f1f5f9'}" font-family="system-ui, sans-serif">${esc(lineB)}</text>` : ''}
+              <text x="40" y="96.5" text-anchor="middle" font-size="3.5" font-weight="800" letter-spacing="0.3" fill="${isSplit ? '#0f172a' : '#e2e8f0'}" font-family="system-ui, sans-serif">${drink.sugarFree ? 'SUGARFREE' : 'ENERGY DRINK'}\</text>
+              <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_sheen)"/>
+            </g>
+            ${canChrome(canX, canW, rx)}
+          </svg>`;
+        }
+
+        // ─── 3. MONSTER (Tall muscular 500ml, bold 3-claw rip, metallic/textured Ultra OR vibrant Juice) ───
+        if (brand === 'Monster') {
+          const canX = 14, canW = 52, rx = 7.5;
+          const isUltra = name.toLowerCase().includes('ultra');
+          const isDark = isDarkHex(c1);
+          const clawCol = isUltra ? (isDark ? c2 : '#94a3b8') : c2;
+          const textInk = isDark ? '#ffffff' : '#0f172a';
+          return `<svg viewBox="0 0 80 116" width="${width}" height="${height}" class="drop-shadow-lg select-none" aria-hidden="true">
+            ${defs(canX, canW, rx, c1, c1)}
+            <ellipse cx="40" cy="111" rx="22" ry="3.2" fill="#000" fill-opacity="0.24"/>
+            <g clip-path="url(#${uid}_clip)">
+              <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_b)"/>
+              ${isUltra ? `
+                <!-- Textured metallic filigree diagonal pattern -->
+                <path d="M12 24 L68 52 M12 40 L68 68 M12 56 L68 84 M12 72 L68 100" stroke="${c2}" stroke-opacity="0.22" stroke-width="3"/>
+                <path d="M12 52 L68 24 M12 68 L68 40 M12 84 L68 56" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2"/>
+              ` : `
+                <path d="M${canX - 4} 80 Q40 66 ${canX + canW + 4} 82 L${canX + canW + 4} 106 L${canX - 4} 106 Z" fill="${c2}" fill-opacity="0.3"/>
+              `}
+              <!-- Giant Iconic Monster 3-Claw M -->
+              <g fill="${clawCol}" filter="drop-shadow(0px 1px 1px rgba(0,0,0,0.45))">
+                <path d="M24 23 L29 21 L32 25 C31 38, 30 50, 29 63 C27 50, 27 36, 24 23 Z"/>
+                <path d="M36 20 L42 19 L44 23 C43 38, 42 52, 41 66 C38 52, 38 36, 36 20 Z"/>
+                <path d="M48 23 L54 22 L56 26 C55 38, 53 50, 52 62 C50 50, 49 36, 48 23 Z"/>
+                <path d="M22 24 C29 26, 36 22, 44 24 C50 25, 54 23, 57 25 L56 22 C50 20, 43 22, 36 20 C29 19, 25 22, 22 24 Z" fill-opacity="0.85"/>
+              </g>
+              <!-- Monster Wordmark -->
+              <text x="40" y="75.5" text-anchor="middle" font-size="8.8" font-weight="900" letter-spacing="0.2" fill="${textInk}" font-family="Impact, system-ui, sans-serif">MONSTER</text>
+              <text x="40" y="81.5" text-anchor="middle" font-size="4.3" font-weight="800" letter-spacing="1.2" fill="${clawCol}" font-family="system-ui, sans-serif">${esc(isUltra ? 'ULTRA' : (cat === 'JUICE' ? 'JUICE' : (cat === 'COFFEE' ? 'JAVA' : (cat === 'REHAB' ? 'REHAB' : 'ENERGY'))))}\</text>
+              <!-- Flavor Ribbon -->
+              <rect x="${canX + 4}" y="85" width="${canW - 8}" height="13" rx="2.5" fill="#000" fill-opacity="0.42"/>
+              <text x="40" y="91" text-anchor="middle" font-size="4.6" font-weight="800" fill="#fff" font-family="system-ui, sans-serif">${esc(lineA)}</text>
+              ${lineB ? `<text x="40" y="95.8" text-anchor="middle" font-size="3.6" font-weight="700" fill="#e2e8f0" font-family="system-ui, sans-serif">${esc(lineB)}</text>` : ''}
+              <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_sheen)"/>
+            </g>
+            ${canChrome(canX, canW, rx)}
+          </svg>`;
+        }
+
+        // ─── 4. ROCKSTAR (Giant gold/accent 5-point star + bold ROCKSTAR angled band) ───
+        if (brand === 'Rockstar') {
+          const canX = 14, canW = 52, rx = 7.5;
+          const isDark = isDarkHex(c1);
+          return `<svg viewBox="0 0 80 116" width="${width}" height="${height}" class="drop-shadow-lg select-none" aria-hidden="true">
+            ${defs(canX, canW, rx, c1, c1)}
+            <ellipse cx="40" cy="111" rx="22" ry="3.2" fill="#000" fill-opacity="0.24"/>
+            <g clip-path="url(#${uid}_clip)">
+              <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_b)"/>
+              <!-- Giant Bold Rockstar Star -->
+              <path d="M40 19 L45.8 34 L62 34.8 L49 44.5 L53.6 60 L40 50.8 L26.4 60 L31 44.5 L18 34.8 L34.2 34 Z" fill="${c2}" stroke="#000" stroke-width="1.2" stroke-opacity="0.5"/>
+              <text x="40" y="44.5" text-anchor="middle" font-size="10" font-weight="900" fill="${isDarkHex(c2) ? '#fff' : '#0f172a'}" font-family="Impact, system-ui, sans-serif">R</text>
+              <!-- Angled ROCKSTAR banner -->
+              <rect x="${canX - 4}" y="62" width="${canW + 8}" height="15" transform="rotate(-3 40 70)" fill="#09090b" fill-opacity="0.88"/>
+              <text x="40" y="72.2" text-anchor="middle" font-size="8.2" font-weight="900" letter-spacing="0.6" transform="rotate(-3 40 70)" fill="${c2}" font-family="Impact, system-ui, sans-serif">ROCKSTAR</text>
+              <text x="40" y="84.5" text-anchor="middle" font-size="4.8" font-weight="900" fill="${isDark ? '#fff' : '#0f172a'}" font-family="system-ui, sans-serif">${esc(lineA)}</text>
+              ${lineB ? `<text x="40" y="90.2" text-anchor="middle" font-size="3.8" font-weight="800" fill="${isDark ? '#e2e8f0' : '#334155'}" font-family="system-ui, sans-serif">${esc(lineB)}</text>` : ''}
+              ${drink.sugarFree ? `<rect x="27" y="93.5" width="26" height="6.5" rx="2" fill="#fff" fill-opacity="0.9"/><text x="40" y="98.2" text-anchor="middle" font-size="4.2" font-weight="900" fill="#0f172a">ZERO SUGAR</text>` : ''}
+              <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_sheen)"/>
+            </g>
+            ${canChrome(canX, canW, rx)}
+          </svg>`;
+        }
+
+        // ─── 5. TANGO (Shorter, wider iconic UK 330ml soda can with bold splash & tilted wordmark) ───
+        if (brand === 'Tango') {
+          const canX = 12, canW = 56, rx = 8;
+          return `<svg viewBox="0 0 80 116" width="${width}" height="${height}" class="drop-shadow-lg select-none" aria-hidden="true">
+            ${defs(canX, canW, rx, c1, c1)}
+            <ellipse cx="40" cy="109" rx="24" ry="3.5" fill="#000" fill-opacity="0.22"/>
+            <g clip-path="url(#${uid}_clip)">
+              <rect x="${canX}" y="22" width="${canW}" height="82" fill="url(#${uid}_b)"/>
+              <!-- Fruit Splash Starburst -->
+              <circle cx="40" cy="58" r="24" fill="${c2}" fill-opacity="0.42"/>
+              <circle cx="22" cy="36" r="3.5" fill="#fff" fill-opacity="0.45"/>
+              <circle cx="59" cy="42" r="4.5" fill="${c2}" fill-opacity="0.75"/>
+              <circle cx="54" cy="84" r="3" fill="#fff" fill-opacity="0.4"/>
+              <!-- Bold Tilted TANGO -->
+              <rect x="15" y="46" width="50" height="22" rx="6" transform="rotate(-8 40 57)" fill="#0f172a" fill-opacity="0.85" stroke="#fff" stroke-width="1.4"/>
+              <text x="40" y="62" text-anchor="middle" font-size="13.2" font-weight="900" transform="rotate(-8 40 57)" fill="${c2}" font-family="Impact, system-ui, sans-serif">TANGO</text>
+              <text x="40" y="84" text-anchor="middle" font-size="5.8" font-weight="900" fill="#fff" font-family="system-ui, sans-serif">${esc(flav1)}</text>
+              ${drink.sugarFree ? `<text x="40" y="92" text-anchor="middle" font-size="4.2" font-weight="800" fill="#fff">SUGAR FREE</text>` : ''}
+              <rect x="${canX}" y="22" width="${canW}" height="82" fill="url(#${uid}_sheen)"/>
+            </g>
+            ${canChrome(canX, canW, rx, 22)}
+          </svg>`;
+        }
+
+        // ─── 6. MOTHER (Aussie 500ml edgy dark/metallic with bold MOTHER banner) ───
+        if (brand === 'Mother') {
+          const canX = 14, canW = 52, rx = 7.5;
+          return `<svg viewBox="0 0 80 116" width="${width}" height="${height}" class="drop-shadow-lg select-none" aria-hidden="true">
+            ${defs(canX, canW, rx, c1, c1)}
+            <ellipse cx="40" cy="111" rx="22" ry="3.2" fill="#000" fill-opacity="0.24"/>
+            <g clip-path="url(#${uid}_clip)">
+              <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_b)"/>
+              <path d="M${canX} 32 L${canX + canW} 18 L${canX + canW} 40 L${canX} 54 Z" fill="${c2}" fill-opacity="0.42"/>
+              <path d="M${canX} 74 L${canX + canW} 60 L${canX + canW} 82 L${canX} 96 Z" fill="${c2}" fill-opacity="0.35"/>
+              <text x="40" y="52" text-anchor="middle" font-size="10.8" font-weight="900" letter-spacing="0.4" transform="rotate(-6 40 50)" fill="#fff" stroke="#000" stroke-width="0.6" font-family="Impact, system-ui, sans-serif">MOTHER</text>
+              <rect x="18" y="63" width="44" height="16" rx="3" fill="#000" fill-opacity="0.48"/>
+              <text x="40" y="71" text-anchor="middle" font-size="5.2" font-weight="900" fill="${c2}" font-family="system-ui, sans-serif">${esc(lineA)}</text>
+              ${lineB ? `<text x="40" y="76.5" text-anchor="middle" font-size="3.8" font-weight="800" fill="#fff" font-family="system-ui, sans-serif">${esc(lineB)}</text>` : ''}
+              <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_sheen)"/>
+            </g>
+            ${canChrome(canX, canW, rx)}
+          </svg>`;
+        }
+
+        // ─── 7. OTHER BRANDS (V Energy, Ghost, Lucozade, Prime, Custom) ───
+        const canX = 15, canW = 50, rx = 7.5;
+        const isDark = isDarkHex(c1);
+        const ink = isDark ? '#ffffff' : '#0f172a';
+        const shortB = brand.slice(0, 9).toUpperCase();
+        return `<svg viewBox="0 0 80 116" width="${width}" height="${height}" class="drop-shadow-lg select-none" aria-hidden="true">
+          ${defs(canX, canW, rx, c1, c1)}
+          <ellipse cx="40" cy="111" rx="21" ry="3" fill="#000" fill-opacity="0.22"/>
           <g clip-path="url(#${uid}_clip)">
-            <rect x="${canX}" y="12" width="${canW}" height="92" fill="url(#${uid}_body)"/>
-            ${isSplit ? `<rect x="${canX + canW / 2}" y="12" width="${canW / 2}" height="92" fill="${c2}"/><rect x="${canX}" y="12" width="${canW / 2}" height="92" fill="${c1}"/>` : `<path d="M${canX - 4} 68 Q40 58 ${canX + canW + 4} 72 L${canX + canW + 4} 106 L${canX - 4} 106 Z" fill="${c2}" fill-opacity="${isLightBody ? '0.92' : '0.28'}"/><rect x="${canX}" y="22" width="${canW}" height="7" fill="${c2}" fill-opacity="0.88"/>`}
-            <circle cx="${canX + 9}" cy="34" r="1.1" fill="#ffffff" fill-opacity="0.55"/>
-            <circle cx="${canX + canW - 8}" cy="46" r="1.4" fill="#ffffff" fill-opacity="0.45"/>
-            <circle cx="${canX + 11}" cy="84" r="1.2" fill="#ffffff" fill-opacity="0.42"/>
-            <g transform="translate(0, 1)">${iconMarkup(drink.icon, isSplit ? '#dc2626' : c2)}</g>
-            <rect x="${canX + 5}" y="76" width="${canW - 10}" height="14" rx="3" fill="${isLightBody ? '#0f172a' : '#000000'}" fill-opacity="${isLightBody ? '0.08' : '0.32'}"/>
-            <text x="40" y="85.8" text-anchor="middle" font-size="6.6" font-weight="800" letter-spacing="0.5" fill="${isLightBody ? '#0f172a' : '#ffffff'}" font-family="system-ui, -apple-system, sans-serif">${esc(shortBrand)}</text>
-            ${drink.sugarFree ? `<rect x="${canX + 10}" y="93" width="${canW - 20}" height="7.5" rx="2" fill="#ffffff" fill-opacity="0.86"/><text x="40" y="98.6" text-anchor="middle" font-size="4.9" font-weight="800" fill="#0f172a" font-family="system-ui, -apple-system, sans-serif">ZERO</text>` : ''}
-            <rect x="${canX}" y="12" width="${canW}" height="92" fill="url(#${uid}_sheen)"/>
+            <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_b)"/>
+            <path d="M${canX - 4} 64 Q40 50 ${canX + canW + 4} 66 L${canX + canW + 4} 106 L${canX - 4} 106 Z" fill="${c2}" fill-opacity="0.85"/>
+            <rect x="${canX}" y="22" width="${canW}" height="8" fill="${c2}" fill-opacity="0.9"/>
+            <text x="40" y="48" text-anchor="middle" font-size="${brand === 'V Energy' ? '22' : '9.5'}" font-weight="900" fill="${ink}" font-family="Impact, system-ui, sans-serif">${esc(brand === 'V Energy' ? 'V' : shortB)}</text>
+            <rect x="${canX + 4}" y="72" width="${canW - 8}" height="16" rx="3" fill="#000" fill-opacity="0.38"/>
+            <text x="40" y="79.5" text-anchor="middle" font-size="5" font-weight="900" fill="#fff" font-family="system-ui, sans-serif">${esc(lineA)}</text>
+            ${lineB ? `<text x="40" y="85" text-anchor="middle" font-size="3.8" font-weight="700" fill="#f1f5f9" font-family="system-ui, sans-serif">${esc(lineB)}</text>` : ''}
+            ${drink.sugarFree ? `<text x="40" y="97" text-anchor="middle" font-size="4.2" font-weight="900" fill="#fff">ZERO SUGAR</text>` : ''}
+            <rect x="${canX}" y="11" width="${canW}" height="94" fill="url(#${uid}_sheen)"/>
           </g>
-          <path d="M${canX + 2} 14 Q${canX + 4} 8 40 8 Q${canX + canW - 4} 8 ${canX + canW - 2} 14 Z" fill="url(#${uid}_rim)"/>
-          <ellipse cx="40" cy="12" rx="${canW / 2 - 2}" ry="3" fill="url(#${uid}_rim)" stroke="#64748b" stroke-width="0.6"/>
-          <rect x="37" y="9.8" width="6" height="2.4" rx="1.2" fill="#f8fafc" stroke="#64748b" stroke-width="0.5"/>
-          <rect x="${canX + 8}" y="17" width="3.5" height="82" rx="1.75" fill="#ffffff" fill-opacity="0.22"/>
+          ${canChrome(canX, canW, rx)}
         </svg>`;
       }
 
@@ -1233,7 +1444,7 @@
 
             <div class="relative pt-7 pb-3 px-3 flex items-center justify-center bg-[var(--background)]/55 min-h-[154px]">
               ${photo
-                ? `<div class="can-stage w-24 h-28 rounded-xl overflow-hidden shadow-md border border-[var(--border)] bg-[var(--card)]"><img src="${photo}" alt="${esc(d.name)}" class="w-full h-full object-cover" /></div>`
+                ? `<div class="can-stage w-24 h-[116px] flex items-center justify-center"><img src="${photo}" alt="${esc(d.name)}" class="max-w-full max-h-full object-contain drop-shadow-md rounded-md" /></div>`
                 : `<div class="can-stage">${renderCanSVG(d, 78, 114)}</div>`
               }
               ${photo ? `<span class="absolute bottom-2 left-2.5 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)]">📷</span>` : (d.custom ? `<span class="absolute bottom-2 left-2.5 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-[var(--primary)]/15 text-[var(--primary)]">Custom</span>` : '')}
@@ -1467,7 +1678,7 @@
           const photo = photoCache[d.id];
           return `<div class="py-3 flex items-center gap-3 cursor-pointer hover:bg-[var(--background)]/60 -mx-2 px-2 rounded-xl transition" data-open-id="${esc(d.id)}">
             ${photo
-              ? `<img src="${photo}" alt="${esc(d.name)}" class="w-11 h-14 rounded-lg object-cover border border-[var(--border)] shrink-0" />`
+              ? `<img src="${photo}" alt="${esc(d.name)}" class="w-11 h-14 object-contain shrink-0 drop-shadow-sm" />`
               : `<div class="w-11 h-14 shrink-0 flex items-center justify-center">${renderCanSVG(d, 38, 54)}</div>`
             }
             <div class="min-w-0 flex-1">
@@ -1493,7 +1704,7 @@
         const photo = photoCache[drink.id];
         const container = document.getElementById('modalCanContainer');
         if (photo) {
-          container.innerHTML = `<img src="${photo}" alt="${esc(drink.name)}" class="w-full h-full object-cover rounded-xl" />`;
+          container.innerHTML = `<img src="${photo}" alt="${esc(drink.name)}" class="max-w-full max-h-full object-contain drop-shadow-md rounded-lg" />`;
           document.getElementById('photoUploadLabel').textContent = 'Change';
           document.getElementById('btnRemovePhoto').classList.remove('hidden');
         } else {
@@ -1569,7 +1780,7 @@
         document.getElementById('previewNameText').textContent = name;
         const box = document.getElementById('addCanPreview');
         if (ui.pendingAddPhoto) {
-          box.innerHTML = `<img src="${ui.pendingAddPhoto}" alt="Preview" class="w-full h-full object-cover rounded-xl" />`;
+          box.innerHTML = `<img src="${ui.pendingAddPhoto}" alt="Preview" class="max-w-full max-h-full object-contain drop-shadow-md rounded-lg" />`;
         } else {
           box.innerHTML = renderCanSVG({
             brand, name, c1: document.getElementById('addColor1').value, c2: document.getElementById('addColor2').value,
