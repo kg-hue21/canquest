@@ -356,10 +356,14 @@
                   <circle cx="8" cy="8.4" r="2.3" stroke="currentColor" stroke-width="1.4"/>
                 </svg>
                 <span id="photoUploadLabel">Photo</span>
-                <input id="modalPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+                <input id="modalPhotoInput" type="file" accept="image/*" class="hidden" />
               </label>
               <button id="btnRemovePhoto" type="button" title="Remove photo" aria-label="Remove photo" class="hidden px-2 py-1 rounded-lg text-xs font-semibold bg-[var(--error)]/10 text-[var(--error)] border border-[var(--error)]/30 hover:opacity-80 cursor-pointer">✕</button>
             </div>
+            <a id="btnFindCanImage" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--link)] hover:bg-[var(--background)] border border-[var(--border)] transition">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/><path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span>Find Image</span>
+            </a>
           </div>
 
           <div class="min-w-0 flex-1 space-y-2">
@@ -483,7 +487,7 @@
             <p class="text-sm font-bold leading-tight truncate" id="previewNameText">Mystery Flavor</p>
             <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer transition">
               <span>📷 Upload photo</span>
-              <input id="addPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+              <input id="addPhotoInput" type="file" accept="image/*" class="hidden" />
             </label>
           </div>
         </div>
@@ -1525,6 +1529,11 @@
         document.getElementById('modalBrandBadge').textContent = `${drink.brand} · ${drink.category}`;
         document.getElementById('modalDrinkName').textContent = drink.name;
         document.getElementById('modalFlavorDesc').textContent = drink.desc || '';
+        const findBtn = document.getElementById('btnFindCanImage');
+        if (findBtn) {
+          const q = encodeURIComponent(drink.brand + ' ' + drink.name + ' energy drink can');
+          findBtn.href = 'https://www.google.com/search?tbm=isch&q=' + q;
+        }
         renderModalVisual();
 
         const tags = [drink.size, drink.region].filter(Boolean);
