@@ -360,10 +360,13 @@
               <input id="modalPhotoInput" type="file" accept="image/*" style="position:fixed;top:-9999px;left:-9999px;opacity:0;width:1px;height:1px;" />
               <button id="btnRemovePhoto" type="button" title="Remove photo" aria-label="Remove photo" class="hidden px-2 py-1 rounded-lg text-xs font-semibold bg-[var(--error)]/10 text-[var(--error)] border border-[var(--error)]/30 hover:opacity-80 cursor-pointer">✕</button>
             </div>
-            <a id="btnFindCanImage" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--link)] hover:bg-[var(--background)] border border-[var(--border)] transition">
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/><path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-              <span>Find Image</span>
-            </a>
+            <div class="flex items-center gap-1.5 flex-wrap justify-center">
+              <button id="btnCleanPhotoBG" type="button" title="Remove white background & auto-crop" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30 hover:opacity-90 cursor-pointer transition">✨ Clean BG</button>
+              <a id="btnFindCanImage" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--link)] hover:bg-[var(--background)] border border-[var(--border)] transition">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.6"/><path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span>Find Image</span>
+              </a>
+            </div>
           </div>
 
           <div class="min-w-0 flex-1 space-y-2">
@@ -1020,25 +1023,133 @@
       }
 
       // Compress uploaded image via canvas to keep storage snappy
-      function compressImageFile(file, maxDim = 720, quality = 0.78) {
+      // Edge-connected flood-fill white background remover + auto-crop to can bounds
+      function removeWhiteBackgroundAndTrim(canvas, threshold = 236, maxDiff = 24) {
+        const w = canvas.width, h = canvas.height;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+
+        const isNearWhite = (idx) => {
+          const a = d[idx + 3];
+          if (a < 20) return true; // already transparent
+          const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+          if (r < threshold - 10 || g < threshold - 10 || b < threshold - 10) return false;
+          const max = Math.max(r, g, b), min = Math.min(r, g, b);
+          return (max - min) <= maxDiff && (r + g + b) / 3 >= threshold;
+        };
+
+        // Check if corners actually have light background; if not, don't touch photo (e.g. handheld photo)
+        const cornerCoords = [
+          [2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3],
+          [Math.floor(w / 2), 1], [Math.floor(w / 2), h - 2]
+        ];
+        let lightCorners = 0;
+        for (const [cx, cy] of cornerCoords) {
+          if (cx >= 0 && cy >= 0 && cx < w && cy < h && isNearWhite((cy * w + cx) * 4)) lightCorners++;
+        }
+
+        const total = w * h;
+        const visited = new Uint8Array(total);
+        const stack = [];
+
+        if (lightCorners >= 2) {
+          const pushIfBg = (x, y) => {
+            if (x < 0 || y < 0 || x >= w || y >= h) return;
+            const p = y * w + x;
+            if (visited[p]) return;
+            if (isNearWhite(p * 4)) {
+              visited[p] = 1;
+              stack.push(p);
+            }
+          };
+
+          // Seed from all 4 outer edges
+          for (let x = 0; x < w; x++) { pushIfBg(x, 0); pushIfBg(x, h - 1); }
+          for (let y = 0; y < h; y++) { pushIfBg(0, y); pushIfBg(w - 1, y); }
+
+          while (stack.length) {
+            const p = stack.pop();
+            const x = p % w, y = (p - x) / w;
+            d[p * 4 + 3] = 0; // make transparent
+            pushIfBg(x - 1, y);
+            pushIfBg(x + 1, y);
+            pushIfBg(x, y - 1);
+            pushIfBg(x, y + 1);
+          }
+
+          // Soft 1px feather along edge next to removed white pixels to kill white halos
+          for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+              const p = y * w + x;
+              if (visited[p]) continue;
+              const idx = p * 4;
+              if (d[idx + 3] === 0) continue;
+              const touchesBg = visited[p - 1] || visited[p + 1] || visited[p - w] || visited[p + w];
+              if (touchesBg) {
+                const lum = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
+                if (lum > 205) {
+                  d[idx + 3] = Math.round(d[idx + 3] * Math.max(0.25, 1 - (lum - 205) / 55));
+                }
+              }
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+        }
+
+        // Auto-trim transparent borders so every can scales nicely
+        let minX = w, minY = h, maxX = 0, maxY = 0, found = false;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            if (d[(y * w + x) * 4 + 3] > 24) {
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+              found = true;
+            }
+          }
+        }
+        if (found && (minX > 4 || minY > 4 || maxX < w - 5 || maxY < h - 5)) {
+          const pad = 6;
+          minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+          maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+          const cw = maxX - minX + 1, ch = maxY - minY + 1;
+          const out = document.createElement('canvas');
+          out.width = cw; out.height = ch;
+          out.getContext('2d').drawImage(canvas, minX, minY, cw, ch, 0, 0, cw, ch);
+          return out;
+        }
+        return canvas;
+      }
+
+      function processImageElement(img, maxDim = 560, cleanBg = true) {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        let canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        if (cleanBg) canvas = removeWhiteBackgroundAndTrim(canvas);
+        // Preserve transparency using WebP (small!) or PNG fallback
+        const webp = canvas.toDataURL('image/webp', 0.86);
+        return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png');
+      }
+
+      function compressImageFile(file, maxDim = 560) {
         return new Promise((resolve, reject) => {
           const objectUrl = URL.createObjectURL(file);
           const img = new Image();
           img.onload = () => {
             try {
-              let { width, height } = img;
-              if (width > maxDim || height > maxDim) {
-                const ratio = Math.min(maxDim / width, maxDim / height);
-                width = Math.round(width * ratio);
-                height = Math.round(height * ratio);
-              }
-              const canvas = document.createElement('canvas');
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, width, height);
+              const out = processImageElement(img, maxDim, true);
               URL.revokeObjectURL(objectUrl);
-              resolve(canvas.toDataURL('image/jpeg', quality));
+              resolve(out);
             } catch (err) {
               URL.revokeObjectURL(objectUrl);
               reject(err);
@@ -1052,6 +1163,30 @@
             reader.readAsDataURL(file);
           };
           img.src = objectUrl;
+        });
+      }
+
+      function cleanExistingDataUrl(dataUrl, threshold = 228) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              let { width, height } = img;
+              const maxDim = 560;
+              if (width > maxDim || height > maxDim) {
+                const ratio = Math.min(maxDim / width, maxDim / height);
+                width = Math.round(width * ratio); height = Math.round(height * ratio);
+              }
+              let canvas = document.createElement('canvas');
+              canvas.width = width; canvas.height = height;
+              canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+              canvas = removeWhiteBackgroundAndTrim(canvas, threshold, 32);
+              const webp = canvas.toDataURL('image/webp', 0.86);
+              resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png'));
+            } catch (err) { reject(err); }
+          };
+          img.onerror = reject;
+          img.src = dataUrl;
         });
       }
 
@@ -1522,9 +1657,9 @@
               </button>
             </div>
 
-            <div class="relative pt-7 pb-3 px-3 flex items-center justify-center bg-[var(--background)]/55 min-h-[154px]">
+            <div class="relative pt-7 pb-8 px-3 flex items-center justify-center bg-[var(--background)]/55 min-h-[168px]">
               ${photo
-                ? `<div class="can-stage w-24 h-[116px] flex items-center justify-center"><img src="${photo}" alt="${esc(d.name)}" class="max-w-full max-h-full object-contain drop-shadow-md rounded-md" /></div>`
+                ? `<div class="can-stage w-28 h-[120px] flex items-center justify-center"><img src="${photo}" alt="${esc(d.name)}" class="max-w-full max-h-full object-contain drop-shadow-md rounded-md" /></div>`
                 : `<div class="can-stage">${renderCanSVG(d, 78, 114)}</div>`
               }
               ${photo ? `<span class="absolute bottom-2 left-2.5 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-[var(--card)]/90 border border-[var(--border)] text-[var(--foreground)]">📷</span>` : (d.custom ? `<span class="absolute bottom-2 left-2.5 px-1.5 py-0.5 rounded-md text-xs font-semibold bg-[var(--primary)]/15 text-[var(--primary)]">Custom</span>` : '')}
@@ -1539,7 +1674,7 @@
               <div class="flex items-center justify-between gap-1 pt-1 min-h-[20px]">
                 ${log.tried
                   ? `<span class="text-xs text-[var(--warning)] tracking-tight leading-none">${stars || '<span class="text-[var(--success)] font-semibold">✓ Tried</span>'}</span>`
-                  : `<span class="text-xs text-[var(--muted-foreground)] truncate">${DRINK_FACTS[d.id] ? esc(DRINK_FACTS[d.id][0]) : (d.sugarFree ? 'Zero sugar' : esc(d.size || ''))}</span>`
+                  : `<span class="text-xs text-[var(--muted-foreground)] truncate">${DRINK_FACTS[d.id] ? esc(DRINK_FACTS[d.id][0]) : (d.sugarFree ? 'Zero sugar' : esc(d.category || ''))}</span>`
                 }
                 ${log.location ? `<span class="text-xs text-[var(--muted-foreground)] truncate max-w-[92px]">📍 ${esc(log.location)}</span>` : `<span class="text-xs text-[var(--muted-foreground)]">${esc(d.size || '')}</span>`}
               </div>
@@ -1787,10 +1922,12 @@
           container.innerHTML = `<img src="${photo}" alt="${esc(drink.name)}" class="max-w-full max-h-full object-contain drop-shadow-md rounded-lg" />`;
           document.getElementById('photoUploadLabel').textContent = 'Change';
           document.getElementById('btnRemovePhoto').classList.remove('hidden');
+          document.getElementById('btnCleanPhotoBG')?.classList.remove('hidden');
         } else {
           container.innerHTML = renderCanSVG(drink, 92, 134);
           document.getElementById('photoUploadLabel').textContent = 'Add Photo';
           document.getElementById('btnRemovePhoto').classList.add('hidden');
+          document.getElementById('btnCleanPhotoBG')?.classList.add('hidden');
         }
       }
 
@@ -2021,6 +2158,22 @@
             showToast('Could not read that photo');
           }
           e.target.value = '';
+        });
+
+        document.getElementById('btnCleanPhotoBG')?.addEventListener('click', async () => {
+          const id = ui.activeDrinkId;
+          if (!id || !photoCache[id]) return;
+          try {
+            showToast('Removing white background…');
+            const cleaned = await cleanExistingDataUrl(photoCache[id], 224);
+            savePhoto(id, cleaned);
+            renderModalVisual();
+            renderGrid();
+            showToast('Background cleaned!');
+          } catch (err) {
+            console.error(err);
+            showToast('Could not clean background');
+          }
         });
 
         document.getElementById('btnRemovePhoto').addEventListener('click', () => {
