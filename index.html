@@ -350,14 +350,14 @@
           <div class="flex flex-col items-center gap-2 shrink-0">
             <div id="modalCanContainer" class="relative w-28 h-40 flex items-center justify-center rounded-2xl bg-[var(--background)] border border-[var(--border)] overflow-hidden p-1.5"></div>
             <div class="flex items-center gap-1.5">
-              <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer transition">
+              <button id="btnTriggerModalPhoto" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] active:scale-95 cursor-pointer transition">
                 <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path d="M2.5 5.5A1.5 1.5 0 014 4h1.1l.9-1.5h4l.9 1.5H12a1.5 1.5 0 011.5 1.5v6A1.5 1.5 0 0112 13H4a1.5 1.5 0 01-1.5-1.5v-6z" stroke="currentColor" stroke-width="1.4"/>
                   <circle cx="8" cy="8.4" r="2.3" stroke="currentColor" stroke-width="1.4"/>
                 </svg>
-                <span id="photoUploadLabel">Photo</span>
-                <input id="modalPhotoInput" type="file" accept="image/*" class="hidden" />
-              </label>
+                <span id="photoUploadLabel">Add Photo</span>
+              </button>
+              <input id="modalPhotoInput" type="file" accept="image/*" style="position:fixed;top:-9999px;left:-9999px;opacity:0;width:1px;height:1px;" />
               <button id="btnRemovePhoto" type="button" title="Remove photo" aria-label="Remove photo" class="hidden px-2 py-1 rounded-lg text-xs font-semibold bg-[var(--error)]/10 text-[var(--error)] border border-[var(--error)]/30 hover:opacity-80 cursor-pointer">✕</button>
             </div>
             <a id="btnFindCanImage" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--link)] hover:bg-[var(--background)] border border-[var(--border)] transition">
@@ -485,10 +485,10 @@
           <div class="min-w-0 flex-1 space-y-1.5">
             <p class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]" id="previewBrandText">Custom Brand</p>
             <p class="text-sm font-bold leading-tight truncate" id="previewNameText">Mystery Flavor</p>
-            <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer transition">
+            <button id="btnTriggerAddPhoto" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] active:scale-95 cursor-pointer transition">
               <span>📷 Upload photo</span>
-              <input id="addPhotoInput" type="file" accept="image/*" class="hidden" />
-            </label>
+            </button>
+            <input id="addPhotoInput" type="file" accept="image/*" style="position:fixed;top:-9999px;left:-9999px;opacity:0;width:1px;height:1px;" />
           </div>
         </div>
 
@@ -942,10 +942,10 @@
       // Compress uploaded image via canvas to keep storage snappy
       function compressImageFile(file, maxDim = 720, quality = 0.78) {
         return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const img = new Image();
-            img.onload = () => {
+          const objectUrl = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            try {
               let { width, height } = img;
               if (width > maxDim || height > maxDim) {
                 const ratio = Math.min(maxDim / width, maxDim / height);
@@ -957,13 +957,21 @@
               canvas.height = height;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, width, height);
+              URL.revokeObjectURL(objectUrl);
               resolve(canvas.toDataURL('image/jpeg', quality));
-            };
-            img.onerror = reject;
-            img.src = String(reader.result);
+            } catch (err) {
+              URL.revokeObjectURL(objectUrl);
+              reject(err);
+            }
           };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
+          img.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          };
+          img.src = objectUrl;
         });
       }
 
@@ -1614,6 +1622,11 @@
           document.getElementById(id).addEventListener('change', updateAddPreview);
         });
 
+        document.getElementById('btnTriggerAddPhoto').addEventListener('click', () => {
+          const inp = document.getElementById('addPhotoInput');
+          inp.value = '';
+          inp.click();
+        });
         document.getElementById('addPhotoInput').addEventListener('change', async (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
@@ -1651,17 +1664,26 @@
         });
 
         // Photo upload inside detail modal
+        document.getElementById('btnTriggerModalPhoto').addEventListener('click', () => {
+          const inp = document.getElementById('modalPhotoInput');
+          inp.value = '';
+          inp.click();
+        });
         document.getElementById('modalPhotoInput').addEventListener('change', async (e) => {
           const file = e.target.files?.[0];
           const id = ui.activeDrinkId;
           if (!file || !id) return;
           try {
+            showToast('Saving photo…');
             const dataUrl = await compressImageFile(file);
             savePhoto(id, dataUrl);
             renderModalVisual();
             renderGrid();
             showToast('Photo saved!');
-          } catch { showToast('Could not read that photo'); }
+          } catch (err) {
+            console.error('Photo upload error:', err);
+            showToast('Could not read that photo');
+          }
           e.target.value = '';
         });
 
