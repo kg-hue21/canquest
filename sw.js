@@ -1,4 +1,4 @@
-const CACHE_NAME = 'canquest-pwa-v5';
+const CACHE_NAME = 'canquest-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
